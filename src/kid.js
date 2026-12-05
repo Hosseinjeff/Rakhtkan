@@ -239,20 +239,60 @@ function drawEyeOpen(ctx, w, h, side, irisColor) {
   iris.addColorStop(0, hex(mixHex(irisColor, 0xffffff, 0.45)));
   iris.addColorStop(0.55, hex(irisColor));
   iris.addColorStop(1, hex(mixHex(irisColor, 0x000000, 0.55)));
+  const irisY = cy + ry * 0.05;
   ctx.beginPath();
-  ctx.arc(cx, cy + ry * 0.05, ir, 0, TAU);
+  ctx.arc(cx, irisY, ir, 0, TAU);
   ctx.fillStyle = iris;
   ctx.fill();
-  ctx.lineWidth = ir * 0.16;
-  ctx.strokeStyle = '#' + hex(mixHex(irisColor, 0x000000, 0.7));
-  ctx.stroke();
+
+  // Fine radial fibres add iris depth without changing the soft cartoon look.
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, irisY, ir * 0.96, 0, TAU);
+  ctx.clip();
+  for (let i = 0; i < 24; i++) {
+    const angle = (i / 24) * TAU;
+    const inner = ir * (0.58 + (i % 3) * 0.035);
+    const outer = ir * (0.82 + (i % 4) * 0.035);
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(angle) * inner, irisY + Math.sin(angle) * inner);
+    ctx.quadraticCurveTo(
+      cx + Math.cos(angle + 0.035) * ir * 0.74,
+      irisY + Math.sin(angle + 0.035) * ir * 0.74,
+      cx + Math.cos(angle) * outer,
+      irisY + Math.sin(angle) * outer
+    );
+    ctx.strokeStyle = i % 2 ? hex(mixHex(irisColor, 0xffffff, 0.45)) : hex(mixHex(irisColor, 0x000000, 0.55));
+    ctx.globalAlpha = i % 3 === 0 ? 0.28 : 0.16;
+    ctx.lineWidth = ir * (i % 4 === 0 ? 0.035 : 0.02);
+    ctx.stroke();
+  }
+  ctx.restore();
 
   ctx.beginPath();
-  ctx.arc(cx, cy + ry * 0.05, ir * 0.46, 0, TAU);
+  ctx.arc(cx, irisY, ir, 0, TAU);
+  ctx.lineWidth = ir * 0.13;
+  ctx.strokeStyle = hex(mixHex(irisColor, 0x000000, 0.7));
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, irisY, ir * 0.46, 0, TAU);
   ctx.fillStyle = '#181008';
   ctx.fill();
 
-  // the two catchlights that make the eye look alive
+  // Soft upper-lid shading gives the eye a little depth.
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU);
+  ctx.clip();
+  const lidShade = ctx.createLinearGradient(0, cy - ry, 0, cy + ry * 0.25);
+  lidShade.addColorStop(0, 'rgba(93,64,48,0.22)');
+  lidShade.addColorStop(0.42, 'rgba(93,64,48,0.08)');
+  lidShade.addColorStop(1, 'rgba(93,64,48,0)');
+  ctx.fillStyle = lidShade;
+  ctx.fillRect(cx - rx, cy - ry, rx * 2, ry * 1.25);
+  ctx.restore();
+
+  // The two catchlights that make the eye look alive.
   ctx.beginPath();
   ctx.arc(cx - ir * 0.34, cy - ir * 0.3, ir * 0.32, 0, TAU);
   ctx.fillStyle = '#ffffff';
@@ -276,12 +316,12 @@ function drawEyeOpen(ctx, w, h, side, irisColor) {
   ctx.lineWidth = w * 0.085;
   ctx.stroke();
 
-  // two lashes flick out from the outer corner
+  // A short outer-corner flick keeps the eyes expressive but less doll-like.
   const ox = cx + side * rx * 0.92;
   const oy = cy - ry * 0.72;
   ctx.strokeStyle = dark;
-  ctx.lineWidth = w * 0.045;
-  for (let i = 0; i < 2; i++) {
+  ctx.lineWidth = w * 0.035;
+  for (let i = 0; i < 1; i++) {
     ctx.beginPath();
     ctx.moveTo(ox - side * i * w * 0.06, oy - i * h * 0.02);
     ctx.quadraticCurveTo(
@@ -304,9 +344,9 @@ function drawEyeClosed(ctx, w, h, side) {
   ctx.quadraticCurveTo(cx, cy + h * 0.16, cx + rx * 0.9, cy - h * 0.02);
   ctx.stroke();
 
-  // three small lashes below the closed lid
-  ctx.lineWidth = w * 0.04;
-  for (let i = 0; i < 3; i++) {
+  // A single fine corner lash remains visible during a blink.
+  ctx.lineWidth = w * 0.03;
+  for (let i = 0; i < 1; i++) {
     const lx = cx + side * (rx * 0.3 + i * w * 0.09);
     const ly = cy + h * 0.06 + i * h * 0.015;
     ctx.beginPath();
@@ -530,7 +570,7 @@ export function createKid(look, outfit = {}) {
   function buildHair(style) {
     clearGroup(hairGroup);
     const cap = new THREE.Mesh(
-      new THREE.SphereGeometry(0.98, 32, 20, 0, TAU, 0, 1.15),
+      new THREE.SphereGeometry(0.98, 40, 28, 0, TAU, 0, 1.15),
       style === 'mohawk' ? stubbleMat : hairMat
     );
     cap.position.y = HEAD_Y;
@@ -539,7 +579,7 @@ export function createKid(look, outfit = {}) {
     if (style === 'buzz') return;
 
     if (style === 'mohawk') {
-      const spike = new THREE.SphereGeometry(0.2, 12, 10);
+      const spike = new THREE.SphereGeometry(0.2, 14, 12);
       for (let i = 0; i < 8; i++) {
         const z = 0.62 - i * 0.18;
         const puff = new THREE.Mesh(spike, hairMat);
@@ -550,23 +590,85 @@ export function createKid(look, outfit = {}) {
       return;
     }
 
-    const back = new THREE.Mesh(new THREE.SphereGeometry(0.93, 26, 18), hairMat);
+    const back = new THREE.Mesh(new THREE.SphereGeometry(0.93, 32, 22), hairMat);
     back.position.set(0, HEAD_Y - 0.18, -0.22);
     back.scale.set(1, 1, 0.95);
     hairGroup.add(back);
 
+    if (style === 'afro') {
+      const curl = new THREE.SphereGeometry(0.19, 14, 12);
+      const rings = [
+        { y: 0.33, rx: 0.82, rz: 0.72, count: 10 },
+        { y: 0.59, rx: 0.66, rz: 0.56, count: 8 },
+        { y: 0.82, rx: 0.38, rz: 0.34, count: 6 }
+      ];
+      for (let ring = 0; ring < rings.length; ring++) {
+        const row = rings[ring];
+        for (let i = 0; i < row.count; i++) {
+          const angle = (i / row.count) * TAU + ring * 0.22;
+          const puff = new THREE.Mesh(curl, hairMat);
+          puff.position.set(Math.cos(angle) * row.rx, HEAD_Y + row.y, Math.sin(angle) * row.rz);
+          puff.scale.set(0.94 + (i % 3) * 0.08, 0.9 + ((i + ring) % 3) * 0.09, 0.94);
+          hairGroup.add(puff);
+        }
+      }
+      const crown = new THREE.Mesh(curl, hairMat);
+      crown.position.set(0, HEAD_Y + 0.96, 0);
+      crown.scale.set(1.15, 0.95, 1.05);
+      hairGroup.add(crown);
+      return;
+    }
+
+    if (style === 'braids') {
+      const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.35, 20, 16), hairMat);
+      fringe.position.set(0, HEAD_Y + 0.55, 0.39);
+      fringe.scale.set(1.5, 0.5, 0.82);
+      hairGroup.add(fringe);
+      const braid = new THREE.SphereGeometry(0.16, 16, 12);
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 6; i++) {
+          const link = new THREE.Mesh(braid, hairMat);
+          link.position.set(side * (0.78 - i * 0.015), HEAD_Y + 0.12 - i * 0.21, 0.12 + i * 0.035);
+          link.scale.set(0.88, 1.08, 0.85);
+          hairGroup.add(link);
+        }
+        const tie = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.035, 8, 16), accentMat);
+        tie.position.set(side * 0.79, HEAD_Y - 0.18, 0.17);
+        tie.rotation.x = HALF_PI;
+        hairGroup.add(tie);
+      }
+      return;
+    }
+
+    if (style === 'ponytail') {
+      const tail = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 16), hairMat);
+      tail.position.set(0.16, HEAD_Y + 0.48, -0.62);
+      tail.scale.set(0.72, 1.65, 0.66);
+      tail.rotation.z = -0.26;
+      hairGroup.add(tail);
+      const tie = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.045, 8, 18), accentMat);
+      tie.position.set(0.12, HEAD_Y + 0.33, -0.48);
+      tie.rotation.x = HALF_PI;
+      hairGroup.add(tie);
+      const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 14), hairMat);
+      fringe.position.set(-0.04, HEAD_Y + 0.58, 0.38);
+      fringe.scale.set(1.45, 0.52, 0.88);
+      hairGroup.add(fringe);
+      return;
+    }
+
     if (style === 'long') {
-      const fall = new THREE.Mesh(new THREE.SphereGeometry(0.8, 22, 16), hairMat);
+      const fall = new THREE.Mesh(new THREE.SphereGeometry(0.8, 26, 18), hairMat);
       fall.position.set(0, HEAD_Y - 0.78, -0.42);
       fall.scale.set(1.08, 1.25, 0.5);
       hairGroup.add(fall);
       for (const side of [-1, 1]) {
-        const lock = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 12), hairMat);
+        const lock = new THREE.Mesh(new THREE.SphereGeometry(0.26, 18, 14), hairMat);
         lock.position.set(side * 0.86, HEAD_Y - 0.42, 0.04);
         lock.scale.set(0.7, 2.3, 0.85);
         hairGroup.add(lock);
       }
-      const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.4, 18, 14), hairMat);
+      const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.4, 20, 16), hairMat);
       fringe.position.set(0, HEAD_Y + 0.62, 0.38);
       fringe.scale.set(1.7, 0.55, 0.9);
       hairGroup.add(fringe);
@@ -574,14 +676,14 @@ export function createKid(look, outfit = {}) {
     }
 
     if (style === 'bun') {
-      const bun = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 14), hairMat);
+      const bun = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 16), hairMat);
       bun.position.set(0, HEAD_Y + 1.02, -0.12);
       hairGroup.add(bun);
       const tie = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.05, 8, 18), accentMat);
       tie.position.set(0, HEAD_Y + 0.84, -0.1);
       tie.rotation.x = HALF_PI;
       hairGroup.add(tie);
-      const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12), hairMat);
+      const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 14), hairMat);
       fringe.position.set(0, HEAD_Y + 0.62, 0.4);
       fringe.scale.set(1.5, 0.5, 0.85);
       hairGroup.add(fringe);
@@ -589,26 +691,37 @@ export function createKid(look, outfit = {}) {
     }
 
     if (style === 'curly') {
-      const curl = new THREE.SphereGeometry(0.27, 14, 12);
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * TAU;
+      const curl = new THREE.SphereGeometry(0.23, 16, 12);
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * TAU;
         const puff = new THREE.Mesh(curl, hairMat);
-        puff.position.set(Math.cos(a) * 0.86, HEAD_Y + 0.54, Math.sin(a) * 0.78);
+        puff.position.set(Math.cos(a) * 0.82, HEAD_Y + 0.51, Math.sin(a) * 0.72);
         hairGroup.add(puff);
       }
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * TAU + 0.4;
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * TAU + 0.35;
         const puff = new THREE.Mesh(curl, hairMat);
-        puff.position.set(Math.cos(a) * 0.52, HEAD_Y + 0.86, Math.sin(a) * 0.48);
+        puff.position.set(Math.cos(a) * 0.49, HEAD_Y + 0.83, Math.sin(a) * 0.43);
         hairGroup.add(puff);
       }
       const top = new THREE.Mesh(curl, hairMat);
-      top.position.set(0, HEAD_Y + 0.98, 0);
+      top.position.set(0, HEAD_Y + 0.96, 0);
       hairGroup.add(top);
       return;
     }
 
-    const sweep = new THREE.Mesh(new THREE.SphereGeometry(0.36, 20, 16), hairMat);
+    if (style === 'crop') {
+      const fringe = new THREE.SphereGeometry(0.22, 18, 14);
+      for (let i = 0; i < 5; i++) {
+        const lock = new THREE.Mesh(fringe, hairMat);
+        lock.position.set((i - 2) * 0.22, HEAD_Y + 0.46 + (i % 2) * 0.035, 0.68 - Math.abs(i - 2) * 0.025);
+        lock.scale.set(1.05, 0.75, 0.8);
+        hairGroup.add(lock);
+      }
+      return;
+    }
+
+    const sweep = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 18), hairMat);
     if (style === 'side') {
       sweep.position.set(-0.16, HEAD_Y + 0.56, 0.40);
       sweep.scale.set(1.55, 0.6, 1.02);
@@ -834,6 +947,19 @@ export function createKid(look, outfit = {}) {
     const y = HEAD_Y - 0.02;
     const z = 0.97;
 
+    const roundedRect = (path, width, height, radius) => {
+      path.moveTo(-width / 2 + radius, -height / 2);
+      path.lineTo(width / 2 - radius, -height / 2);
+      path.quadraticCurveTo(width / 2, -height / 2, width / 2, -height / 2 + radius);
+      path.lineTo(width / 2, height / 2 - radius);
+      path.quadraticCurveTo(width / 2, height / 2, width / 2 - radius, height / 2);
+      path.lineTo(-width / 2 + radius, height / 2);
+      path.quadraticCurveTo(-width / 2, height / 2, -width / 2, height / 2 - radius);
+      path.lineTo(-width / 2, -height / 2 + radius);
+      path.quadraticCurveTo(-width / 2, -height / 2, -width / 2 + radius, -height / 2);
+      return path;
+    };
+
     for (const side of [-1, 1]) {
       const x = side * 0.33;
       let frame;
@@ -849,9 +975,18 @@ export function createKid(look, outfit = {}) {
         lens = new THREE.Mesh(new THREE.ShapeGeometry(starShape(0.3, 0.135)), lensMat);
         frame.position.set(x, y + 0.02, z - 0.025);
         lens.position.set(x, y + 0.02, z);
+      } else if (item.shape === 'square') {
+        const outer = roundedRect(new THREE.Shape(), 0.72, 0.58, 0.15);
+        outer.holes.push(roundedRect(new THREE.Path(), 0.57, 0.42, 0.1));
+        frame = new THREE.Mesh(new THREE.ExtrudeGeometry(outer, { depth: 0.045, bevelEnabled: false }), frameMat);
+        lens = new THREE.Mesh(
+          new THREE.ShapeGeometry(roundedRect(new THREE.Shape(), 0.56, 0.41, 0.09)), lensMat
+        );
+        frame.position.set(x, y, z - 0.025);
+        lens.position.set(x, y, z);
       } else {
-        const wide = item.shape === 'sport' ? 1.3 : item.shape === 'sun' ? 1.18 : 1;
-        const tall = item.shape === 'sport' ? 0.78 : item.shape === 'sun' ? 0.88 : 1;
+        const wide = item.shape === 'sport' ? 1.3 : item.shape === 'sun' ? 1.18 : item.shape === 'oval' ? 1.2 : 1;
+        const tall = item.shape === 'sport' ? 0.78 : item.shape === 'sun' ? 0.88 : item.shape === 'oval' ? 0.78 : 1;
         const radius = item.shape === 'sun' ? 0.32 : 0.29;
         frame = new THREE.Mesh(
           new THREE.TorusGeometry(radius, item.shape === 'sport' ? 0.055 : 0.04, 10, 28),
@@ -865,7 +1000,6 @@ export function createKid(look, outfit = {}) {
       }
       glassesGroup.add(frame, lens);
 
-      // The arm runs back over the ear: from the rim at the front to the skull.
       const arm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.9), frameMat);
       arm.position.set(side * 0.79, y, 0.55);
       arm.rotation.y = -side * 0.31;

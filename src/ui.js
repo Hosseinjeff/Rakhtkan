@@ -55,8 +55,14 @@ function layer(className) {
   return node;
 }
 
-export function chip({ iconName, text, iconColor = PALETTE.ink }) {
-  const root = el('div', 'rk-chip');
+export function chip({ iconName, text, iconColor = PALETTE.ink, onPress = null }) {
+  const root = el(onPress ? 'button' : 'div', 'rk-chip');
+  if (onPress) {
+    root.type = 'button';
+    root.setAttribute('aria-label', 'باز کردن فروشگاه سکه');
+    root.addEventListener('click', onPress);
+    root.classList.add('rk-chip-button');
+  }
   if (iconName) root.appendChild(icon(iconName, iconColor, 20));
   const label = el('span', 'rk-chip-text', text);
   root.appendChild(label);
@@ -100,6 +106,10 @@ export function actionButton({ iconName, label, tone = PALETTE.green, onPress })
     event.preventDefault();
     onPress(button);
   });
+  button.addEventListener('click', (event) => {
+    if (event.detail !== 0 || event.pointerType) return;
+    onPress(button);
+  });
   return button;
 }
 
@@ -117,10 +127,11 @@ export function topLayer(children) {
 }
 
 export function moodBubble(text) {
-  const node = layer('rk-mood');
+  const node = el('div', 'rk-layer rk-mood');
   const bubble = el('div', 'rk-mood-text', text);
   node.appendChild(bubble);
   return {
+    root: node,
     set(next) { bubble.textContent = next; }
   };
 }
@@ -149,10 +160,17 @@ export function soundButton({ tone = PALETTE.card } = {}) {
   };
   paint();
 
-  button.addEventListener('pointerdown', (event) => {
-    event.preventDefault();
+  const toggle = () => {
     setSound(!isSoundOn());
     paint();
+  };
+  button.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    toggle();
+  });
+  button.addEventListener('click', (event) => {
+    if (event.detail !== 0 || event.pointerType) return;
+    toggle();
   });
   return button;
 }

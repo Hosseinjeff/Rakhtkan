@@ -90,6 +90,14 @@ export class ShopScene extends Scene {
     podium.position.y = 0.11;
     this.root.add(podium);
 
+    const podiumRim = new THREE.Mesh(
+      new THREE.TorusGeometry(2.08, 0.035, 8, 48),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.72 })
+    );
+    podiumRim.rotation.x = Math.PI / 2;
+    podiumRim.position.y = 0.225;
+    this.root.add(podiumRim);
+
     const wall = new THREE.Mesh(
       new THREE.PlaneGeometry(40, 18),
       new THREE.MeshStandardMaterial({ color: colors.wall, roughness: 1 })

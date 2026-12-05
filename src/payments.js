@@ -13,11 +13,37 @@
 
 import { state, save, addCoins } from './state.js';
 import { PRODUCTS, isOneTime } from './products.js';
+import { showAdBreak } from './ads.js';
+import { recordPurchase } from './parentReport.js';
 
-/// True while the player has not bought Pro. There is no ad network in the game
-/// yet; anything that will show an ad asks this first.
+/// Pro removes every interstitial and rewarded ad from the game.
 export function adsEnabled() {
   return !state.pro;
+}
+
+/// Optional native ad provider. The game still has its own ten-second promo,
+/// so rewarded ads work on the web without a third-party SDK.
+function adBridge() {
+  const native = typeof window !== 'undefined' ? window.RakhtkanAds : null;
+  return native && typeof native.showRewardedAd === 'function' ? native : null;
+}
+
+export function rewardedAdAvailable() {
+  return adsEnabled();
+}
+
+export async function showRewardedAd() {
+  if (!adsEnabled()) return 'unavailable';
+  const native = adBridge();
+  if (!native) return showAdBreak({ rewarded: true });
+  try {
+    const result = await native.showRewardedAd();
+    if (result === 'rewarded' || result?.rewarded === true || result?.status === 'rewarded') return 'rewarded';
+    if (result === 'closed' || result?.status === 'closed') return 'closed';
+    return 'error';
+  } catch (error) {
+    return 'error';
+  }
 }
 
 function bridge() {
@@ -69,6 +95,7 @@ export function grantProduct(id) {
   if (!product) return false;
   if (isOneTime(id) && hasProduct(id)) return false;
 
+  recordPurchase(id);
   if (product.kind === 'coins') {
     addCoins(product.coins);
     return true;

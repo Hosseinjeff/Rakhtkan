@@ -10,6 +10,7 @@ import { haptic } from '../haptics.js';
 import { sfx } from '../audio.js';
 import { recordDaily } from '../dailies.js';
 import { checkMedals } from '../achievements.js';
+import { recordGameTime, GAME_TIME_LIMIT_MESSAGE } from '../parentReport.js';
 import { LockerScene } from './LockerScene.js';
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -300,7 +301,12 @@ export class SlideScene extends Scene {
     toast('۲۵ سکه گرفتی!');
   }
 
-  update() {}
+  update(dt) {
+    if (recordGameTime(dt)) {
+      this.game.start(LockerScene);
+      toast(GAME_TIME_LIMIT_MESSAGE);
+    }
+  }
 
   resize() {}
 

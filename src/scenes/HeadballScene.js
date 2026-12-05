@@ -15,6 +15,7 @@ import { recordHeadball } from '../leagues.js';
 import { recordMatch } from '../stats.js';
 import { recordDaily } from '../dailies.js';
 import { checkMedals } from '../achievements.js';
+import { recordGameTime, GAME_TIME_LIMIT_MESSAGE } from '../parentReport.js';
 import { LockerScene } from './LockerScene.js';
 
 const MATCH_SECONDS = 60;
@@ -162,7 +163,7 @@ export class HeadballScene extends Scene {
     const kid = createKid(CHARACTERS[characterKey].look, outfit || undefined);
     kid.setLevel(levelInfo().level);
     kid.setDirt(0);
-    kid.play('train');
+    kid.play('idle');
     const root = new THREE.Group();
     root.scale.setScalar(0.42);
     root.add(kid.root);
@@ -355,7 +356,7 @@ export class HeadballScene extends Scene {
     this.controls.hidden = !this.hasTouch;
     this.controls.classList.toggle('local', this.mode === 'local');
     this.touchPanels[1].hidden = this.mode !== 'local';
-    this.players.forEach((player) => player.kid.play('train'));
+    this.players.forEach((player) => player.kid.play('idle'));
     this.refreshScoreboard();
     haptic('tick');
     sfx('whistle');
@@ -373,7 +374,7 @@ export class HeadballScene extends Scene {
       player.contactCooldown = 0.2;
       player.jumpCooldown = 0;
       player.root.position.set(player.x, this.groundY, 0.2);
-      player.kid.play('train');
+      player.kid.play('idle');
     }
     this.resetBall();
   }
@@ -716,6 +717,11 @@ export class HeadballScene extends Scene {
   }
 
   update(dt) {
+    if (recordGameTime(dt)) {
+      this.game.start(LockerScene);
+      toast(GAME_TIME_LIMIT_MESSAGE);
+      return;
+    }
     if (this.phase !== 'playing') {
       this.players.forEach((player) => player.kid.update(dt));
       return;
@@ -735,7 +741,7 @@ export class HeadballScene extends Scene {
     if (this.goalPause > 0) {
       this.goalPause = Math.max(0, this.goalPause - dt);
       this.players.forEach((player) => player.kid.update(dt));
-      if (this.goalPause === 0) this.players.forEach((player) => player.kid.play('train'));
+      if (this.goalPause === 0) this.resetRoundPositions();
       return;
     }
 

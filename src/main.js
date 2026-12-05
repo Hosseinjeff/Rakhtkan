@@ -15,9 +15,9 @@ const renderer = new THREE.WebGLRenderer({
   powerPreference: 'high-performance'
 });
 
-// Phones report a device pixel ratio of 3, which means rendering nine times the
-// pixels for a difference nobody can see and a frame rate everybody can.
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+// Keep phone fill-rate in check: a 1.5x ratio draws less than half the pixels
+// of 2x while staying sharp on high-density screens.
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.setClearColor(themeColor('--bg'));
 stage.appendChild(renderer.domElement);
 

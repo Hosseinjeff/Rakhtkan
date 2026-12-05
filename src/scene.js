@@ -38,7 +38,8 @@ export class SceneManager {
     this.renderer = renderer;
     this.camera = camera;
     this.stage = stage;
-    this.clock = new THREE.Clock();
+    this.timer = new THREE.Timer();
+    this.timer.connect(document);
     this.scene = null;
 
     // The panel can be any shape, a phone's or a wide window's, and can change
@@ -77,9 +78,9 @@ export class SceneManager {
     // setAnimationLoop rather than requestAnimationFrame: it pauses when the
     // page is hidden, which rAF does not reliably do in a web view.
     this.renderer.setAnimationLoop(() => {
-      // Capped because a backgrounded tab returns one enormous delta, and
-      // anything integrating against it teleports through the world.
-      const dt = Math.min(this.clock.getDelta(), 0.1);
+      // Reset on visibility changes and clamp stalls before they reach gameplay.
+      this.timer.update();
+      const dt = Math.min(Math.max(this.timer.getDelta(), 0), 0.1);
       if (this.scene) {
         this.scene.update(dt);
         // The music is scheduled from the game's own loop, so it pauses with

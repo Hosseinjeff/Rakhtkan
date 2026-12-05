@@ -15,7 +15,7 @@ export function openStats() {
   let level = 'normal';
 
   const render = () => {
-    tray.body.replaceChildren(totalsCard(), levelSection(), recordsCard(), recentSection());
+    tray.body.replaceChildren(totalsCard(), penaltyCard(), levelSection(), recordsCard(), recentSection());
   };
 
   const stat = (label, value, tone) => {
@@ -39,6 +39,26 @@ export function openStats() {
       stat('بهترین نتیجه', h.best ? `${fa(h.best.gf)} – ${fa(h.best.ga)}` : '—', 'rk-best-result')
     );
     card.appendChild(grid);
+    return card;
+  };
+
+  const penaltyCard = () => {
+    const p = state.penalties;
+    const total = p.win + p.loss + p.draw;
+    const card = el('div', 'rk-friend-card column');
+    card.appendChild(el('b', 'rk-friend-name', `ضربه پنالتی · ${fa(total)} مسابقه`));
+    const grid = el('div', 'rk-stats-grid');
+    grid.append(
+      stat('برد', fa(p.win), 'good'),
+      stat('باخت', fa(p.loss), 'bad'),
+      stat('مساوی', fa(p.draw)),
+      stat('گل زده', fa(p.goalsFor)),
+      stat('گل خورده', fa(p.goalsAgainst))
+    );
+    card.appendChild(grid);
+    const levels = el('span', 'rk-friend-hint rk-store-mode',
+      `آسان ${fa(p.levels.easy.win)} برد · معمولی ${fa(p.levels.normal.win)} برد · سخت ${fa(p.levels.hard.win)} برد`);
+    card.appendChild(levels);
     return card;
   };
 

@@ -87,16 +87,14 @@ export class SelectScene extends Scene {
     clearHUD();
     const hud = document.getElementById('hud');
 
-    const top = el('div', 'rk-layer rk-top');
-    top.append(
+    const top = el('div', 'rk-layer rk-top rk-select-top');
+    const heading = el('div', 'rk-select-heading');
+    heading.append(
       el('h1', 'rk-title', 'بازیکنت رو انتخاب کن'),
       el('p', 'rk-sub', 'یکی رو بزن تا بریم رختکن')
     );
+    top.append(soundButton(), heading, el('span', 'rk-select-spacer'));
     hud.appendChild(top);
-
-    const corner = el('div', 'rk-layer rk-corner');
-    corner.appendChild(soundButton());
-    hud.appendChild(corner);
 
     const cards = el('div', 'rk-layer rk-cards');
     for (const entry of this.entries) {
@@ -167,10 +165,11 @@ export class SelectScene extends Scene {
     const halfFov = THREE.MathUtils.degToRad(camera.fov) / 2;
     const halfWidth = spread + 0.85;
     const halfHeight = 3.4;
+    const frameMargin = aspect < 0.82 || height < 480 ? 1.12 : 1;
     const distance = Math.max(
       halfHeight / Math.tan(halfFov),
       halfWidth / (Math.tan(halfFov) * Math.max(aspect, 0.2))
-    );
+    ) * frameMargin;
 
     camera.position.set(0, 2.6, distance + 1.1);
     camera.lookAt(0, 1.7, 0);

@@ -19,7 +19,7 @@ export const MISSIONS = [
   { id: 'mini-1', group: 'play', event: 'minigame', target: 1, coins: 8, icon: 'puzzle', text: 'یک جورچین یا بازی حافظه تمام کن' },
   { id: 'shower-1', group: 'care', event: 'shower', target: 1, coins: 8, icon: 'shower-head', text: 'بچه را دوش بده و کف کن' },
   { id: 'feed-2', group: 'care', event: 'feed', target: 2, coins: 8, icon: 'utensils', text: 'دو بار به بچه غذا بده' },
-  { id: 'face-1', group: 'care', event: 'face', target: 1, coins: 6, icon: 'sparkles', text: 'صورت بچه را بشور' },
+  { id: 'face-1', group: 'care', event: 'focus', target: 1, coins: 6, icon: 'sparkles', text: 'چالش تمرکز را کامل کن' },
   { id: 'train-1', group: 'train', event: 'train', target: 1, coins: 10, icon: 'target', text: 'یک بار روپایی بزن' },
   { id: 'train-2', group: 'train', event: 'train', target: 2, coins: 18, icon: 'target', text: 'دو بار روپایی بزن' }
 ];
@@ -83,7 +83,7 @@ export function todayStatus() {
 }
 
 /// Reports something the player did ('play', 'win', 'minigame', 'shower',
-/// 'feed', 'face', 'train'). A mission that reaches its target pays its coins
+/// 'feed', 'focus', 'train'). A mission that reaches its target pays its coins
 /// at once.
 export function recordDaily(event, amount = 1) {
   ensureToday();

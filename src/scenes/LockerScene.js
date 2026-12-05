@@ -7,26 +7,32 @@ import { createKid } from '../kid.js';
 import {
   CHARACTERS, SEASONS, state, FOODS, fa, levelInfo, seasonAtLevel,
   addXp, claimDailySleepXp, addCoins, spendCoins,
-  changeStat, moodLabel, save, currentOutfit
+  changeStat, save, currentOutfit
 } from '../state.js';
 import { clearHUD } from '../hud.js';
 import {
-  el, icon, chip, statBar, actionButton, actionBar, topLayer, moodBubble,
-  roundButton, soundButton, sheet, toast, pointerToNdc, PALETTE
+  el, icon, chip, statBar, actionButton, actionBar, topLayer,
+  roundButton, soundButton, sheet, toast, pointerToNdc, PALETTE, moodBubble
 } from '../ui.js';
 import { haptic } from '../haptics.js';
 import { sfx } from '../audio.js';
+import { dialogueForLevel, speakDialogue, stopDialogue } from '../dialogues.js';
 import { SelectScene } from './SelectScene.js';
 import { SlideScene } from './SlideScene.js';
 import { MemoryScene } from './MemoryScene.js';
 import { HeadballScene } from './HeadballScene.js';
+import { PenaltyScene } from './PenaltyScene.js';
 import { ShopScene } from './ShopScene.js';
 import { openFriends } from '../friendsPanel.js';
 import { openClub } from '../clubPanel.js';
 import { recordCare } from '../leagues.js';
 import { celebrateWaitingPrizes } from '../leaguePanel.js';
 import { openStore } from '../storePanel.js';
-import { recordDaily } from '../dailies.js';
+import { openSponsorPortal } from '../sponsorPanel.js';
+import { updateAdScheduler, closeActiveAdBreak } from '../ads.js';
+import { openParentReport } from '../parentReportPanel.js';
+import { isGameTimeLimitReached, GAME_TIME_LIMIT_MESSAGE } from '../parentReport.js';
+import { recordDaily, dayKey } from '../dailies.js';
 import { openDaily } from '../dailyPanel.js';
 import { openStats } from '../statsPanel.js';
 import { checkMedals, medalCount, MEDALS } from '../achievements.js';
@@ -70,9 +76,9 @@ export class LockerScene extends Scene {
     this.foam = 0;
     this.training = null;
     this.sleeping = null;
+    this.focusChallenge = null;
     this.busy = 0;
     this.saveClock = 0;
-    this.lastMood = '';
 
     this.onVisibility = () => {
       if (document.hidden) save();
@@ -148,6 +154,23 @@ export class LockerScene extends Scene {
       this.root.add(handle);
     }
 
+    const ventMaterial = new THREE.MeshStandardMaterial({
+      color: colors.trim, roughness: 0.5, metalness: 0.22
+    });
+    const vents = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.38, 0.035, 0.04), ventMaterial, 15
+    );
+    const ventMatrix = new THREE.Matrix4();
+    let ventIndex = 0;
+    for (let locker = -1; locker <= 1; locker++) {
+      for (let row = 0; row < 5; row++) {
+        ventMatrix.makeTranslation(locker * 1.62, 2.55 - row * 0.11, -6.2);
+        vents.setMatrixAt(ventIndex++, ventMatrix);
+      }
+    }
+    vents.instanceMatrix.needsUpdate = true;
+    this.root.add(vents);
+
     this.buildSeasonEquipment();
   }
 
@@ -198,8 +221,11 @@ export class LockerScene extends Scene {
   buildHud() {
     clearHUD();
 
-    const row = el('div', 'rk-row');
-    this.coinsChip = chip({ iconName: 'coins', text: '۰', iconColor: PALETTE.sun });
+    const row = el('div', 'rk-row rk-primary-row');
+    this.coinsChip = chip({
+      iconName: 'coins', text: '۰', iconColor: PALETTE.sun,
+      onPress: () => this.openStoreSheet()
+    });
 
     const levelChip = el('button', 'rk-chip rk-level-chip');
     levelChip.type = 'button';
@@ -211,7 +237,7 @@ export class LockerScene extends Scene {
     const xpTrack = el('span', 'rk-xp-track');
     this.xpFill = el('i', 'rk-xp-fill');
     xpTrack.appendChild(this.xpFill);
-    levelChip.append(xpTrack, icon('map', PALETTE.teal, 16));
+    levelChip.appendChild(xpTrack);
 
     row.append(
       this.coinsChip.root,
@@ -219,27 +245,25 @@ export class LockerScene extends Scene {
       roundButton({
         iconName: 'shopping-bag',
         label: 'فروشگاه',
-        tone: PALETTE.sun,
+        tone: '#fff5d6',
+        iconColor: '#a97100',
         onPress: () => this.openShop()
       }),
       roundButton({
         iconName: 'gamepad-2',
         label: 'بازی‌ها',
         onPress: () => this.openGames()
-      }),
+      })
+    );
+
+    const utilityRow = el('div', 'rk-row rk-utility-row');
+    utilityRow.append(
       roundButton({
         iconName: 'calendar-check',
         label: 'چالش روزانه',
         tone: PALETTE.coral,
         iconColor: '#ffffff',
         onPress: () => this.openDailySheet()
-      }),
-      roundButton({
-        iconName: 'crown',
-        label: 'نسخه پرو و فروشگاه',
-        tone: '#f0b81f',
-        iconColor: '#ffffff',
-        onPress: () => this.openStoreSheet()
       }),
       roundButton({
         iconName: 'shield',
@@ -262,6 +286,20 @@ export class LockerScene extends Scene {
         onPress: () => this.openFriendsSheet()
       }),
       roundButton({
+        iconName: 'megaphone',
+        label: 'حامی بازی شو',
+        tone: '#6878d8',
+        iconColor: '#ffffff',
+        onPress: () => openSponsorPortal()
+      }),
+      roundButton({
+        iconName: 'shield-check',
+        label: 'گزارش والدین',
+        tone: '#597a63',
+        iconColor: '#ffffff',
+        onPress: () => openParentReport()
+      }),
+      roundButton({
         iconName: 'users',
         label: 'تغییر بازیکن',
         onPress: () => this.game.start(SelectScene)
@@ -278,9 +316,11 @@ export class LockerScene extends Scene {
     };
     for (const statKey of STAT_KEYS) bars.appendChild(this.bars[statKey].root);
 
-    topLayer([row, bars]);
-
-    this.mood = moodBubble(moodLabel());
+    this.dialogueBubble = moodBubble('روی من بزن تا باهات حرف بزنم!');
+    this.dialogueBubble.root.setAttribute('role', 'status');
+    this.dialogueBubble.root.setAttribute('aria-live', 'polite');
+    const top = topLayer([row, utilityRow, bars, this.dialogueBubble.root]);
+    top.classList.add('rk-locker-top');
 
     this.showerButton = actionButton({
       iconName: 'shower-head', label: 'حمام', tone: PALETTE.sky,
@@ -302,8 +342,8 @@ export class LockerScene extends Scene {
       }),
       this.showerButton,
       actionButton({
-        iconName: 'sparkles', label: 'صورت', tone: PALETTE.pink,
-        onPress: () => this.washFace()
+        iconName: 'sparkles', label: 'تمرکز', tone: PALETTE.pink,
+        onPress: () => this.openFocusChallenge()
       }),
       this.trainButton,
       this.sleepButton
@@ -323,11 +363,6 @@ export class LockerScene extends Scene {
 
   refreshBars() {
     for (const statKey of STAT_KEYS) this.bars[statKey].set(state.stats[statKey]);
-    const label = moodLabel();
-    if (label !== this.lastMood) {
-      this.lastMood = label;
-      this.mood.set(label);
-    }
   }
 
   openProgress() {
@@ -446,10 +481,23 @@ export class LockerScene extends Scene {
   }
 
   openFriendsSheet() {
-    openFriends({ onPlayTeam: () => this.game.start(HeadballScene, { team: true }) });
+    openFriends({ onPlayTeam: () => this.startMiniGame(HeadballScene, { team: true }) });
+  }
+
+  startMiniGame(SceneClass, ...args) {
+    if (isGameTimeLimitReached()) {
+      toast(GAME_TIME_LIMIT_MESSAGE);
+      return false;
+    }
+    this.game.start(SceneClass, ...args);
+    return true;
   }
 
   openGames() {
+    if (isGameTimeLimitReached()) {
+      toast(GAME_TIME_LIMIT_MESSAGE);
+      return;
+    }
     const tray = sheet({ title: 'بازی‌ها' });
     const list = el('div', 'rk-game-list');
 
@@ -469,11 +517,13 @@ export class LockerScene extends Scene {
 
     list.append(
       rowFor('جورچین ستاره', `عکس ${CHARACTERS[state.char].short} را کامل کن`, state.records.slide,
-        () => this.game.start(SlideScene)),
+        () => this.startMiniGame(SlideScene)),
       rowFor('حافظه فوتبالی', 'شش جفت فوتبالی را پیدا کن', state.records.memory,
-        () => this.game.start(MemoryScene)),
+        () => this.startMiniGame(MemoryScene)),
       rowFor('مسابقه هدبال', 'یک مسابقه ۶۰ ثانیه‌ای با حریف یا دوستت', null,
-        () => this.game.start(HeadballScene)),
+        () => this.startMiniGame(HeadballScene)),
+      rowFor('ضربه پنالتی', 'پنج شوت بزن و پنج بار دروازه‌بانی کن', null,
+        () => this.startMiniGame(PenaltyScene)),
       rowFor('آمار و رکوردها', 'بردها، گل‌ها و ده مسابقهٔ آخر', null, () => openStats()),
       rowFor('مدال‌ها', `${fa(medalCount())} از ${fa(MEDALS.length)} مدال گرفته‌ای`, null,
         () => this.openMedalSheet())
@@ -568,18 +618,128 @@ export class LockerScene extends Scene {
     this.refresh();
   }
 
-  washFace() {
-    if (this.sleeping) return;
+  openFocusChallenge() {
+    if (this.sleeping) {
+      toast('خوابه؛ بعد از بیدار شدن تمرکز می‌کنه');
+      return;
+    }
     if (this.training) this.endTraining(false);
-    this.kid.play('wash', 1.8);
-    this.busy = 1.8;
-    const needed = state.dirt > 0 || state.stats.clean < 90;
-    recordDaily('face');
-    changeStat('clean', 9);
-    if (state.dirt > 0) state.dirt -= 1;
-    haptic('tick');
-    sfx('water');
-    this.applyXp(needed ? 5 : 0);
+    if (this.showerOn) this.toggleShower();
+
+    let challenge;
+    const tray = sheet({
+      title: 'تمرین تمرکز',
+      onClose: () => {
+        if (this.focusChallenge === challenge) this.focusChallenge = null;
+      }
+    });
+    tray.body.classList.add('rk-focus-body');
+
+    const intro = el('p', 'rk-focus-copy', 'نشانگر را وقتی روی ستاره است بزن؛ سه برخورد درست از پنج تلاش!');
+    const score = el('div', 'rk-focus-score', '۰ از ۳ ستاره · ۰ از ۵ تلاش');
+    const track = el('div', 'rk-focus-track');
+    const target = el('span', 'rk-focus-target');
+    const marker = el('i', 'rk-focus-marker');
+    target.setAttribute('aria-hidden', 'true');
+    marker.setAttribute('aria-hidden', 'true');
+    track.append(target, marker);
+
+    const hint = el('p', 'rk-focus-hint', state.focusRewardDay === dayKey()
+      ? 'جایزهٔ اصلی امروز گرفته شده؛ می‌توانی برای سرگرمی تمرین کنی.'
+      : 'جایزهٔ امروز: سکه، تجربه و خوشحالی بیشتر.');
+    const button = el('button', 'rk-primary rk-focus-hit', 'شروع چالش');
+    button.type = 'button';
+    button.addEventListener('click', () => this.pressFocusChallenge());
+    tray.body.append(intro, score, track, hint, button);
+
+    challenge = { phase: 'ready', elapsed: 0, attempts: 0, hits: 0, nextAttemptAt: 0, score, marker, hint, button };
+    this.focusChallenge = challenge;
+  }
+
+  startFocusChallenge(challenge) {
+    challenge.phase = 'playing';
+    challenge.elapsed = 0;
+    challenge.attempts = 0;
+    challenge.hits = 0;
+    challenge.nextAttemptAt = 0;
+    challenge.marker.style.left = '5%';
+    challenge.score.textContent = '۰ از ۳ ستاره · ۰ از ۵ تلاش';
+    challenge.hint.textContent = 'وقتی نشانگر از ستاره می‌گذرد، بزن!';
+    challenge.button.textContent = 'بزن!';
+    sfx('focusStart');
+  }
+
+  focusMarkerPosition(elapsed) {
+    const cycle = (elapsed % 2.2) / 2.2;
+    return cycle < 0.5 ? cycle * 2 : (1 - cycle) * 2;
+  }
+
+  pressFocusChallenge() {
+    const challenge = this.focusChallenge;
+    if (!challenge) return;
+    if (challenge.phase !== 'playing') {
+      this.startFocusChallenge(challenge);
+      return;
+    }
+    if (challenge.elapsed < challenge.nextAttemptAt) return;
+
+    challenge.attempts += 1;
+    const position = this.focusMarkerPosition(challenge.elapsed);
+    const hit = position >= 0.41 && position <= 0.59;
+    if (hit) {
+      challenge.hits += 1;
+      challenge.hint.textContent = 'آفرین! ستاره را گرفتی.';
+      haptic('tick');
+      sfx('focusHit');
+    } else {
+      challenge.hint.textContent = 'نزدیک بود؛ صبر کن تا نشانگر دوباره برسد.';
+      haptic('tick');
+      sfx('focusMiss');
+    }
+    challenge.nextAttemptAt = challenge.elapsed + 0.42;
+    challenge.score.textContent = `${fa(challenge.hits)} از ۳ ستاره · ${fa(challenge.attempts)} از ۵ تلاش`;
+
+    if (challenge.hits >= 3) this.finishFocusChallenge(challenge, true);
+    else if (challenge.attempts >= 5) this.finishFocusChallenge(challenge, false);
+  }
+
+  updateFocusChallenge(dt) {
+    const challenge = this.focusChallenge;
+    if (!challenge || challenge.phase !== 'playing') return;
+    challenge.elapsed += dt;
+    const position = this.focusMarkerPosition(challenge.elapsed);
+    challenge.marker.style.left = `${(5 + position * 90).toFixed(1)}%`;
+    if (challenge.elapsed >= 18) this.finishFocusChallenge(challenge, false);
+  }
+
+  finishFocusChallenge(challenge, success) {
+    challenge.phase = success ? 'won' : 'lost';
+    challenge.button.textContent = 'دوباره تمرین کن';
+
+    if (!success) {
+      challenge.hint.textContent = 'این بار نشد؛ دوباره امتحان کن، ضرری ندارد.';
+      sfx('tap');
+      return;
+    }
+
+    challenge.hint.textContent = 'تمرکز قهرمانی! حالا آمادهٔ مسابقه‌ای.';
+    recordDaily('focus');
+    this.kid.play('happy', 1.4);
+    this.busy = 1.4;
+
+    if (state.focusRewardDay !== dayKey()) {
+      state.focusRewardDay = dayKey();
+      changeStat('happy', 8);
+      addCoins(4);
+      this.applyXp(5);
+      haptic('impact');
+      sfx('focusWin');
+      sfx('coin');
+      toast('تمرکز عالی! ۴ سکه و ۵ تجربه گرفتی');
+    } else {
+      toast('آفرین! جایزهٔ اصلی امروز را قبلاً گرفتی');
+    }
+    this.refresh();
   }
 
   toggleTraining() {
@@ -601,7 +761,7 @@ export class LockerScene extends Scene {
     this.kid.kick();
     this.trainButton.classList.add('on');
     haptic('tick');
-    sfx('whistle');
+    sfx('training');
     toast(`${drill.name}: ${drill.instruction} · ${fa(drill.reps)} ضربه`);
   }
 
@@ -612,7 +772,7 @@ export class LockerScene extends Scene {
     this.kid.kick();
     changeStat('energy', -0.6);
     haptic('impact');
-    sfx('kick');
+    sfx('trainingHit');
     if (this.training.left <= 0) this.endTraining(true);
   }
 
@@ -688,6 +848,10 @@ export class LockerScene extends Scene {
   }
 
   tapKid() {
+    const level = levelInfo().level;
+    const dialogue = dialogueForLevel(level);
+    this.dialogueBubble?.set(dialogue);
+    speakDialogue(dialogue, level);
     if (this.sleeping) {
       this.wakeUp(state.stats.energy > 96);
       return;
@@ -709,18 +873,28 @@ export class LockerScene extends Scene {
 
   handleKey(event) {
     if (event.repeat) return;
+    if (document.querySelector('.rk-ad-overlay')) {
+      event.preventDefault();
+      return;
+    }
     const open = document.querySelector('.rk-sheet');
     if (event.code === 'Escape') {
       open?.querySelector('.rk-sheet-close')?.click();
       return;
     }
-    if (open) return;
+    if (open) {
+      if (this.focusChallenge && ['Space', 'Enter', 'KeyW'].includes(event.code)) {
+        event.preventDefault();
+        this.pressFocusChallenge();
+      }
+      return;
+    }
 
     const actions = {
       Space: () => this.tapKid(),
       KeyF: () => this.openFood(),
       KeyB: () => this.toggleShower(),
-      KeyW: () => this.washFace(),
+      KeyW: () => this.openFocusChallenge(),
       KeyT: () => this.toggleTraining(),
       KeyZ: () => this.startSleep(),
       KeyG: () => this.openGames(),
@@ -729,6 +903,7 @@ export class LockerScene extends Scene {
       KeyU: () => this.openFriendsSheet(),
       KeyC: () => openClub(),
       KeyO: () => this.openStoreSheet(),
+      KeyA: () => openSponsorPortal(),
       KeyD: () => this.openDailySheet(),
       KeyM: () => this.openMedalSheet()
     };
@@ -741,6 +916,7 @@ export class LockerScene extends Scene {
   // ----------------------------------------------------------------- loop
   update(dt) {
     this.kid.update(dt);
+    this.updateFocusChallenge(dt);
 
     if (this.busy > 0) {
       this.busy -= dt;
@@ -792,6 +968,14 @@ export class LockerScene extends Scene {
     }
 
     this.refreshBars();
+    updateAdScheduler(dt,
+      !this.sleeping
+      && !this.training
+      && !this.showerOn
+      && !this.focusChallenge
+      && this.busy <= 0
+      && !document.querySelector('.rk-sheet')
+    );
 
     this.saveClock += dt;
     if (this.saveClock > 2) {
@@ -811,14 +995,22 @@ export class LockerScene extends Scene {
     const halfHeight = (top + 2.3) / 2;
     const halfWidth = 0.95 * scale + 0.35;
     const halfFov = THREE.MathUtils.degToRad(camera.fov) / 2;
-    const distance = Math.max(halfHeight, halfWidth / aspect) / Math.tan(halfFov);
+    const hudTop = height < 560 ? 148 : (aspect < 0.85 ? 190 : 176);
+    const hudBottom = height < 560 ? 94 : 160;
+    const availableHeight = Math.max(height * 0.35, height - hudTop - hudBottom);
+    const characterHeight = height * top / (top + 2.3);
+    const minimumMargin = height < 560 ? 1.55 : (width < 600 && aspect < 0.85 ? 1.42 : 1.12);
+    const frameMargin = Math.max(minimumMargin, characterHeight / availableHeight * 1.08);
+    const distance = Math.max(halfHeight, halfWidth / aspect) / Math.tan(halfFov) * frameMargin;
 
-    const center = (top - 0.1) / 2;
+    const center = (top - 0.1) / 2 + 0.18;
     camera.position.set(0, center + 1.15, distance);
     camera.lookAt(0, center + 0.15, 0);
   }
 
   dispose() {
+    closeActiveAdBreak();
+    stopDialogue();
     save();
     this.game.renderer.domElement.removeEventListener('pointerdown', this.onPointerDown);
     document.removeEventListener('visibilitychange', this.onVisibility);

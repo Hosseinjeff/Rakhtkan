@@ -1,13 +1,16 @@
 // The Pro and store sheet: Pro, coin bundles and cosmetic packs. Every purchase
 // goes through a parent gate first, then the payment, then the grant.
 
-import { state, fa } from './state.js';
+import { state, fa, addCoins } from './state.js';
 import { sheet, el, icon, PALETTE, toast } from './ui.js';
 import { itemById } from './items.js';
 import {
   PRODUCTS, COIN_PRODUCTS, PACK_PRODUCTS
 } from './products.js';
-import { purchase, grantProduct, hasProduct, paymentMode, priceText } from './payments.js';
+import {
+  purchase, grantProduct, hasProduct, paymentMode, priceText,
+  adsEnabled, rewardedAdAvailable, showRewardedAd
+} from './payments.js';
 import { sfx } from './audio.js';
 import { haptic } from './haptics.js';
 
@@ -34,6 +37,7 @@ export function openStore({ onClose } = {}) {
     tray.body.replaceChildren(
       proCard(),
       section('بستهٔ سکه', COIN_PRODUCTS),
+      ...(adsEnabled() ? [rewardedAdCard()] : []),
       section('بستهٔ ظاهری', PACK_PRODUCTS),
       el('p', 'rk-friend-hint rk-store-mode', paymentMode() === 'web'
         ? 'پرداخت در این نسخه آزمایشی است و پولی کم نمی‌شود.'
@@ -62,6 +66,43 @@ export function openStore({ onClose } = {}) {
     box.appendChild(el('b', 'rk-friend-name', title));
     for (const id of ids) box.appendChild(productRow(id));
     return box;
+  };
+
+  const rewardedAdCard = () => {
+    const card = el('div', 'rk-friend-card column rk-rewarded-ad-card');
+    card.append(
+      el('b', 'rk-friend-name', 'جایزهٔ تماشای تبلیغ'),
+      el('span', 'rk-friend-hint', rewardedAdAvailable()
+        ? 'تبلیغ ۱۰ ثانیه‌ای را کامل ببین و ۵ سکه بگیر.'
+        : 'تبلیغ در دسترس نیست.')
+    );
+    const button = el('button', 'rk-secondary rk-rewarded-ad-button', rewardedAdAvailable()
+      ? 'تماشای تبلیغ ۱۰ ثانیه‌ای و دریافت ۵ سکه'
+      : 'تبلیغ فعلا در دسترس نیست');
+    button.type = 'button';
+    button.disabled = !rewardedAdAvailable();
+    button.addEventListener('click', async () => {
+      if (busy || !rewardedAdAvailable()) return;
+      busy = true;
+      tray.root.classList.add('paying');
+      const status = await showRewardedAd();
+      busy = false;
+      tray.root.classList.remove('paying');
+      if (!tray.root.isConnected) return;
+      if (status === 'rewarded') {
+        addCoins(5);
+        sfx('coin');
+        haptic('impact');
+        toast('۵ سکه گرفتی!');
+      } else if (status === 'closed') {
+        toast('برای گرفتن جایزه باید تبلیغ تا آخر دیده شود');
+      } else {
+        toast('تبلیغ فعلا در دسترس نیست');
+      }
+      render();
+    });
+    card.appendChild(button);
+    return card;
   };
 
   const productRow = (id) => {

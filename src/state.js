@@ -119,6 +119,7 @@ export const state = {
   createdAt: Date.now(),
   lastSeen: Date.now(),
   sleepRewardDay: '',
+  focusRewardDay: '',
   completedSeasons: [],
   // Friends and team. Until an online service is connected these live only on
   // this device: see friends.js.
@@ -147,6 +148,15 @@ export const state = {
   // result and the last ten matches. See stats.js.
   headball: {
     win: 0, loss: 0, draw: 0, goalsFor: 0, goalsAgainst: 0, best: null,
+    levels: {
+      easy: { win: 0, loss: 0, draw: 0 },
+      normal: { win: 0, loss: 0, draw: 0 },
+      hard: { win: 0, loss: 0, draw: 0 }
+    },
+    recent: []
+  },
+  penalties: {
+    win: 0, loss: 0, draw: 0, goalsFor: 0, goalsAgainst: 0,
     levels: {
       easy: { win: 0, loss: 0, draw: 0 },
       normal: { win: 0, loss: 0, draw: 0 },
@@ -274,6 +284,34 @@ function cleanHeadball(raw) {
       .map((m) => ({
         result: m.result,
         mode: m.mode,
+        gf: count(m.gf),
+        ga: count(m.ga),
+        at: Number.isFinite(new Date(m.at).getTime()) && Number.isFinite(m.at) ? m.at : Date.now()
+      }))
+      .slice(-10)
+  };
+}
+
+function cleanPenalties(raw) {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const count = (value) => Math.max(0, Math.min(999999, Math.round(finiteOr(value, 0))));
+  const tally = (t) => ({ win: count(t?.win), loss: count(t?.loss), draw: count(t?.draw) });
+  return {
+    win: count(r.win),
+    loss: count(r.loss),
+    draw: count(r.draw),
+    goalsFor: count(r.goalsFor),
+    goalsAgainst: count(r.goalsAgainst),
+    levels: {
+      easy: tally(r.levels?.easy),
+      normal: tally(r.levels?.normal),
+      hard: tally(r.levels?.hard)
+    },
+    recent: (Array.isArray(r.recent) ? r.recent : [])
+      .filter((m) => m && RESULTS.includes(m.result) && ['easy', 'normal', 'hard'].includes(m.difficulty))
+      .map((m) => ({
+        result: m.result,
+        difficulty: m.difficulty,
         gf: count(m.gf),
         ga: count(m.ga),
         at: Number.isFinite(new Date(m.at).getTime()) && Number.isFinite(m.at) ? m.at : Date.now()
@@ -490,6 +528,7 @@ function adopt(saved) {
   state.createdAt = finiteOr(saved.createdAt, Date.now());
   state.lastSeen = finiteOr(saved.lastSeen, Date.now());
   state.sleepRewardDay = typeof saved.sleepRewardDay === 'string' ? saved.sleepRewardDay : '';
+  state.focusRewardDay = typeof saved.focusRewardDay === 'string' ? saved.focusRewardDay : '';
   state.completedSeasons = Array.isArray(saved.completedSeasons)
     ? [...new Set(saved.completedSeasons.filter((id) => SEASONS.some((season) => season.id === id)))]
     : [];
@@ -523,6 +562,7 @@ function adopt(saved) {
     streak: clamp(Math.round(finiteOr(care.streak, 0)), 0, 9999)
   };
   state.headball = cleanHeadball(saved.headball);
+  state.penalties = cleanPenalties(saved.penalties);
   state.purchases = Array.isArray(saved.purchases)
     ? [...new Set(saved.purchases.filter((id) => typeof id === 'string' && PRODUCTS[id] && isOneTime(id)))]
     : [];

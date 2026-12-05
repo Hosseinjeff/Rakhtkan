@@ -12,6 +12,7 @@ import { itemById } from './items.js';
 import { BADGES, COLORS } from './clubData.js';
 import { ensureMyCode } from './friends.js';
 import { noteCareDay } from './achievements.js';
+import { recordCareDay } from './parentReport.js';
 
 export const KINDS = ['week', 'month'];
 export const KIND_LABEL = { week: 'هفتگی', month: 'ماهانه' };
@@ -173,10 +174,16 @@ export function recordHeadball(result) {
   addPoints(HEADBALL_POINTS[result] || 0);
 }
 
+/// Penalty shootouts award the same club-league points as a Headball match.
+export function recordPenalty(result) {
+  addPoints(HEADBALL_POINTS[result] || 0);
+}
+
 /// A day of care: the XP a care action gave, a third of it as league points,
 /// up to a daily cap so one long session cannot decide the week.
 export function recordCare(xp) {
   noteCareDay();
+  recordCareDay();
   const league = state.league;
   const today = dayKey(new Date());
   if (league.careDay !== today) {
