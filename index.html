@@ -1,21 +1,28 @@
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Rakhtkan</title>
-<link rel="stylesheet" href="styles/main.css">
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#43a047">
+  <title>رختکن فوتبالیستا</title>
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="hud"></div>
 
-<div id="stage"></div>
-<div id="hud"></div>
-
-<!-- Three.js is ESM-only and its addons import the bare specifier "three", so
-     the specifier has to be mapped to the vendored build. The map must come
-     before any module that uses it. Nothing here reaches off-device: every
-     target is a file inside the project. -->
-<script type="importmap">
-{
-  "imports": {
-    "three": "./vendor/three/three.module.min.js",
-    "three/addons/": "./vendor/three/addons/"
+  <!-- Three.js is ESM-only and its addons import the bare specifier "three", so
+       the specifier has to be mapped to the vendored build. The map must come
+       before any module that uses it. Nothing here reaches off-device: every
+       target is a file inside the project. -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/three.module.min.js",
+      "three/addons/": "./vendor/three/addons/"
+    }
   }
-}
-</script>
-<script type="module" src="src/main.js"></script>
+  </script>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

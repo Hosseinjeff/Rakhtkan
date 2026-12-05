@@ -5,6 +5,7 @@
 // is that missing piece, kept deliberately small.
 
 import * as THREE from 'three';
+import { tickAudio } from './audio.js';
 
 /// One screen of the game: a menu, a level, a game-over card.
 ///
@@ -81,6 +82,9 @@ export class SceneManager {
       const dt = Math.min(this.clock.getDelta(), 0.1);
       if (this.scene) {
         this.scene.update(dt);
+        // The music is scheduled from the game's own loop, so it pauses with
+        // the page instead of running on a timer of its own.
+        tickAudio();
         this.renderer.render(this.scene.root, this.camera);
       }
     });
