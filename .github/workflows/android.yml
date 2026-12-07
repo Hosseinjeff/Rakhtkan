@@ -4,9 +4,12 @@ name: Build Android APK
 # those files in a throw-away Capacitor Android project, built only on the CI
 # machine, so nothing Android- or npm-related is added to the repository.
 #
-# With the keystore secrets in place it builds a SIGNED release APK and AAB,
-# which is what Myket and Bazaar need. Without them it still builds a debug APK,
-# so a fork with no secrets produces something usable.
+# Signing key, in order of preference:
+#   1. KEYSTORE_BASE64 secret — the key the owner chose and keeps safe.
+#   2. The key this workflow made earlier, kept in the Actions cache.
+#   3. A key made now from KEYSTORE_PASSWORD, then kept in the cache.
+# The key is never committed and never printed. Without KEYSTORE_PASSWORD and
+# KEYSTORE_BASE64 it builds a debug APK, so a fork still produces something.
 
 on:
   workflow_dispatch:
@@ -19,10 +22,14 @@ permissions:
 env:
   APP_VERSION_NAME: 0.2.0
   APP_VERSION_CODE: 3
+  KEYSTORE_FILE: rakhtkan-release.jks
 
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'rakhtkan' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -35,16 +42,15 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Check whether a release key is available
+      - name: Can a release be signed?
         id: key
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
+          # A key without its password cannot be used, so the password decides.
+          if [ -n "$KEYSTORE_PASSWORD" ]; then
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
             echo "signed=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::No KEYSTORE_BASE64 secret, so this build is a debug APK instead of a signed release."
+            echo "::notice::No KEYSTORE_PASSWORD secret, so this build is an unsigned debug APK."
           fi
 
       - name: Collect the web files
@@ -63,6 +69,46 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Bring back the signing key made by an earlier run
+        if: steps.key.outputs.signed == 'true'
+        id: restore
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/app/android/app/rakhtkan-release.jks
+          key: rakhtkan-keystore-v1
+
+      - name: Settle the signing key
+        if: steps.key.outputs.signed == 'true'
+        id: keystore
+        working-directory: ${{ runner.temp }}/app/android/app
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
+            echo "source=secret" >> "$GITHUB_OUTPUT"
+          elif [ -f "$KEYSTORE_FILE" ]; then
+            echo "source=restored" >> "$GITHUB_OUTPUT"
+          else
+            keytool -genkeypair \
+              -keystore "$KEYSTORE_FILE" \
+              -alias "$KEY_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10950 \
+              -storepass "$KEYSTORE_PASSWORD" \
+              -keypass "$KEYSTORE_PASSWORD" \
+              -dname "CN=Rakhtkan, OU=Games, O=Rakhtkan, L=Tehran, S=Tehran, C=IR"
+            echo "source=made" >> "$GITHUB_OUTPUT"
+            echo "::notice::A new signing key was made. Download the rakhtkan-keystore artifact and keep it safe."
+          fi
+          ls -l "$KEYSTORE_FILE"
+
+      - name: Keep the new key for the next run
+        if: steps.keystore.outputs.source == 'made'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/app/android/app/rakhtkan-release.jks
+          key: rakhtkan-keystore-v1
+
       - name: Set the version and the release signing
         env:
           HAS_KEYSTORE: ${{ steps.key.outputs.signed }}
@@ -70,20 +116,8 @@ jobs:
           python3 "$GITHUB_WORKSPACE/.github/scripts/patch-gradle.py" \
             "$RUNNER_TEMP/app/android/app/build.gradle"
 
-      - name: Unpack the signing key
-        if: steps.key.outputs.signed == 'true'
-        working-directory: ${{ runner.temp }}/app/android/app
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        run: |
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > rakhtkan-release.jks
-          ls -l rakhtkan-release.jks
-
       - name: Build the APK and the AAB
         working-directory: ${{ runner.temp }}/app/android
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           if [ "${{ steps.key.outputs.signed }}" = "true" ]; then
             ./gradlew assembleRelease bundleRelease --no-daemon
@@ -111,3 +145,12 @@ jobs:
         with:
           name: rakhtkan-android
           path: ${{ runner.temp }}/out/*
+
+      # A copy of the key, so it can be saved somewhere the cache cannot lose.
+      - name: Offer the signing key for safekeeping
+        if: steps.key.outputs.signed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rakhtkan-keystore
+          path: ${{ runner.temp }}/app/android/app/rakhtkan-release.jks
+          retention-days: 90

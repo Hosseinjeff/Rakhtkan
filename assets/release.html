@@ -194,13 +194,13 @@
   </section>
 
   <section>
-    <h2><span class="num">۳</span>فایل کلید را به Base64 تبدیل کن</h2>
-    <p>GitHub فایل را نمی‌پذیرد و متن Base64 می‌خواهد. فایل <code>.jks</code> را پایین انتخاب کن؛ تبدیل همین‌جا روی گوشی انجام می‌شود و فایل هیچ‌جا فرستاده نمی‌شود.</p>
+    <h2><span class="num">۳</span>فایل کلید را به Base64 تبدیل کن <span style="font-weight:600;color:#5d6f7d;font-size:.85rem">(اگر دوباره بیلد بگیری، دیگر لازم نیست)</span></h2>
+    <p>بیلد از این به بعد کلید را خودش نگه می‌دارد و هر بار همان را به کار می‌برد؛ این مرحله فقط برای نسخهٔ پشتیبان است. اگر خواستی کلید را جایی امن بیرون از GitHub نگه داری، فایل <code>.zip</code> یا <code>.jks</code> را پایین انتخاب کن؛ تبدیل همین‌جا روی گوشی انجام می‌شود و فایل هیچ‌جا فرستاده نمی‌شود.</p>
     <label class="drop" for="file">
-      <b>انتخاب فایل کلید (.jks)</b>
-      <small>از Files گوشی · تبدیل محلی، بدون اینترنت</small>
+      <b>انتخاب فایل کلید (.zip یا .jks)</b>
+      <small>همان فایلی که GitHub می‌دهد، یا کلید بازشده · تبدیل محلی، بدون اینترنت</small>
     </label>
-    <input id="file" type="file" accept=".jks,.keystore,application/octet-stream">
+    <input id="file" type="file" accept=".jks,.keystore,.zip,application/octet-stream,application/zip">
     <textarea class="out" id="out" readonly placeholder="متن Base64 اینجا می‌آید"></textarea>
     <div class="row">
       <button id="copy" disabled>کپی متن</button>
@@ -210,31 +210,17 @@
   </section>
 
   <section>
-    <h2><span class="num">۴</span>متن Base64 را در GitHub بگذار</h2>
-    <p>به همان صفحهٔ Secrets برگرد و یک secret تازه بساز:</p>
-    <ol>
-      <li>Name: <code>KEYSTORE_BASE64</code></li>
-      <li>Secret: همان متنی که در کادر بالا کپی کردی</li>
-      <li>در صورت تمایل یک secret دیگر با نام <code>KEY_ALIAS</code> و مقدار <code>rakhtkan</code> بگذار</li>
-    </ol>
-    <a class="link secondary" href="https://github.com/mryamani10313-prog/Rakhtkan/settings/secrets/actions" target="_blank" rel="noopener">
-      <span>برگشت به صفحهٔ Secrets</span>
-      <span class="hint">GitHub</span>
-    </a>
-  </section>
-
-  <section>
-    <h2><span class="num">۵</span>فایل نصبی امضاشده را بگیر</h2>
-    <p>از این به بعد هر بیلد یک نسخهٔ امضاشده می‌سازد: هم <code>.apk</code> و هم <code>.aab</code> که مایکت می‌خواهد.</p>
+    <h2><span class="num">۴</span>فایل نصبی امضاشده را بگیر</h2>
+    <p>هر بیلد یک نسخهٔ امضاشده می‌سازد: هم <code>.apk</code> و هم <code>.aab</code> که مایکت می‌خواهد. کلید امضا فقط یک‌بار ساخته می‌شود و بعد در خود GitHub نگه داشته می‌شود، پس رمزِ KEYSTORE_PASSWORD را برای همیشه نگه دار.</p>
     <a class="link" href="https://github.com/mryamani10313-prog/Rakhtkan/actions/workflows/android.yml" target="_blank" rel="noopener">
       <span>ساخت نسخهٔ امضاشده</span>
       <span class="hint">Run workflow</span>
     </a>
-    <p style="font-size:.88rem;color:#5d6f7d">وقتی سبز شد، از بخش <b>Artifacts</b> فایل <code>rakhtkan-android</code> را دانلود کن. اگر هنوز کلید را نگذاشته باشی، خروجی «debug» است و برای فروشگاه پذیرفته نمی‌شود.</p>
+    <p style="font-size:.88rem;color:#5d6f7d">وقتی سبز شد، از بخش <b>Artifacts</b> فایل <code>rakhtkan-android</code> را دانلود کن. اگر خروجی‌اش «debug» بود یعنی رمز KEYSTORE_PASSWORD را نگذاشته‌ای.</p>
   </section>
 
   <section>
-    <h2><span class="num">۶</span>در مایکت ثبت کن</h2>
+    <h2><span class="num">۵</span>در مایکت ثبت کن</h2>
     <p>ثبت‌نام مایکت با کد ملی و شمارهٔ موبایل به نام خودت است. من نمی‌توانم جای تو انجامش بدهم و نباید اطلاعات هویتی یا بانکی‌ات را در چت بفرستی.</p>
     <a class="link" href="https://developer.myket.ir" target="_blank" rel="noopener">
       <span>پنل توسعه‌دهندگان مایکت</span>
@@ -263,14 +249,12 @@
   const CHECKS = [
     'secret با نام KEYSTORE_PASSWORD ساخته شد',
     'گردش‌کار ساخت کلید اجرا شد',
-    'فایل rakhtkan-keystore دانلود و در دو جای امن نگه داشته شد',
-    'فایل .jks به Base64 تبدیل شد',
-    'secret با نام KEYSTORE_BASE64 ساخته شد',
     'نسخهٔ امضاشده با APK و AAB ساخته شد',
     'در مایکت ثبت‌نام و احراز هویت انجام شد',
     'برنامه با بستهٔ com.rakhtkan.game ساخته شد',
     'شش محصول درون‌برنامه‌ای ساخته شد',
-    'فایل امضاشده به مایکت بارگذاری شد'
+    'فایل امضاشده به مایکت بارگذاری شد',
+    'نسخهٔ پشتیبان کلید در جای امن نگه داشته شد'
   ];
   const STORE_KEY = 'rakhtkan-release-checklist';
 
@@ -328,26 +312,75 @@
     return btoa(binary);
   }
 
-  fileInput.addEventListener('change', () => {
+  /// GitHub hands the key over as a ZIP, so the key is dug out of it here: the
+  /// central directory is the only place a ZIP reliably lists names and sizes.
+  async function keystoreFromZip(buffer) {
+    const view = new DataView(buffer);
+    const bytes = new Uint8Array(buffer);
+
+    let end = -1;
+    const lowest = Math.max(0, bytes.length - 66000);
+    for (let index = bytes.length - 22; index >= lowest; index -= 1) {
+      if (view.getUint32(index, true) === 0x06054b50) { end = index; break; }
+    }
+    if (end < 0) return null;
+
+    const total = view.getUint16(end + 10, true);
+    let offset = view.getUint32(end + 16, true);
+
+    for (let entry = 0; entry < total; entry += 1) {
+      if (view.getUint32(offset, true) !== 0x02014b50) return null;
+      const method = view.getUint16(offset + 10, true);
+      const compressedSize = view.getUint32(offset + 20, true);
+      const nameLength = view.getUint16(offset + 28, true);
+      const extraLength = view.getUint16(offset + 30, true);
+      const commentLength = view.getUint16(offset + 32, true);
+      const localOffset = view.getUint32(offset + 42, true);
+      const name = new TextDecoder().decode(bytes.subarray(offset + 46, offset + 46 + nameLength));
+      offset += 46 + nameLength + extraLength + commentLength;
+      if (!/\.(jks|keystore)$/i.test(name)) continue;
+
+      const localNameLength = view.getUint16(localOffset + 26, true);
+      const localExtraLength = view.getUint16(localOffset + 28, true);
+      const start = localOffset + 30 + localNameLength + localExtraLength;
+      const raw = bytes.subarray(start, start + compressedSize);
+      if (method === 0) return raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
+      if (method === 8 && typeof DecompressionStream === 'function') {
+        const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        return await new Response(stream).arrayBuffer();
+      }
+      return null;
+    }
+    return null;
+  }
+
+  fileInput.addEventListener('change', async () => {
     const file = fileInput.files && fileInput.files[0];
     if (!file) return;
     status.textContent = 'در حال خواندن فایل…';
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const text = toBase64(reader.result);
-        output.value = text;
-        copyButton.disabled = false;
-        clearButton.disabled = false;
-        status.textContent = `آماده شد: ${file.name} · ${text.length.toLocaleString('fa-IR')} نویسه Base64`;
-      } catch (error) {
-        status.textContent = 'خواندن فایل انجام نشد؛ دوباره امتحان کن.';
+    output.value = '';
+    copyButton.disabled = true;
+    clearButton.disabled = true;
+
+    try {
+      let buffer = await file.arrayBuffer();
+      const head = new Uint8Array(buffer.slice(0, 4));
+      if (head[0] === 0x50 && head[1] === 0x4b) {
+        status.textContent = 'استخراج کلید از فایل zip…';
+        const inner = await keystoreFromZip(buffer);
+        if (!inner) throw new Error('no-keystore');
+        buffer = inner;
       }
-    };
-    reader.onerror = () => {
-      status.textContent = 'خواندن فایل انجام نشد؛ دوباره امتحان کن.';
-    };
-    reader.readAsArrayBuffer(file);
+      const text = toBase64(buffer);
+      output.value = text;
+      copyButton.disabled = false;
+      clearButton.disabled = false;
+      status.textContent = `آماده شد: ${file.name} · ${text.length.toLocaleString('fa-IR')} نویسه Base64`;
+    } catch (error) {
+      status.textContent = error && error.message === 'no-keystore'
+        ? 'داخل این zip کلیدی نبود. اگر zip را در Files باز کردی، خودِ فایل jks را انتخاب کن.'
+        : 'خواندن فایل انجام نشد. اگر zip است، در Files بازش کن و فایل jks را انتخاب کن.';
+    }
   });
 
   copyButton.addEventListener('click', async () => {
