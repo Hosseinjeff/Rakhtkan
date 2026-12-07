@@ -6,20 +6,22 @@ import { sheet, el, icon, PALETTE, toast, proCrown } from './ui.js';
 import { BADGES, COLORS, STICKERS, PHRASES, EMOJIS, CATALOG } from './clubData.js';
 import {
   SAMPLE_CLUB_CODE, createClub, joinClub, leaveClub, syncSelf, isOwner, pointsOf,
-  clubPoints, clubStanding, sendMessage, pinMessage, senderName, colorCss
+  clubPoints, clubStanding, sendMessage, pinMessage, senderName, colorCss, refreshClub
 } from './clubs.js';
-import { ensureMyCode } from './friends.js';
+import { ensureMyCode, isOnline } from './friends.js';
 import { openLeague } from './leaguePanel.js';
 import { sfx } from './audio.js';
 
 const CREATE_MESSAGE = {
   has: 'تو در یک کلاب هستی',
-  invalid: 'برای کلاب یک نام بنویس'
+  invalid: 'برای کلاب یک نام بنویس',
+  net: 'ساختن کلاب انجام نشد؛ اتصال را بررسی کن'
 };
 const JOIN_MESSAGE = {
   has: 'تو در یک کلاب هستی',
   invalid: 'کد کلاب شش حرف یا عدد است',
-  unknown: 'این کد پیدا نشد. هنوز به اینترنت وصل نیستیم؛ با کد کلاب نمونه امتحان کن'
+  unknown: 'این کد پیدا نشد؛ کد را دوباره بررسی کن',
+  net: 'پیوستن انجام نشد؛ اتصال را بررسی کن'
 };
 const CHAT_TABS = [
   { id: 'sticker', label: 'استیکر', items: STICKERS },
@@ -40,6 +42,7 @@ export function openClub() {
   const tray = sheet({ title: 'کلاب' });
   tray.body.classList.add('rk-club-body');
   let chatTab = 'sticker';
+  let busy = false;
   let draft = { name: '', badge: BADGES[0], color: COLORS[0] };
 
   const render = () => {
@@ -106,8 +109,12 @@ export function openClub() {
 
     const make = el('button', 'rk-primary', 'بساز');
     make.type = 'button';
-    make.addEventListener('click', () => {
-      const status = createClub(draft);
+    make.addEventListener('click', async () => {
+      if (busy) return;
+      busy = true;
+      const status = await createClub(draft);
+      busy = false;
+      if (!tray.root.isConnected) return;
       if (status === 'ok') {
         sfx('win');
         toast('کلاب ساخته شد!');
@@ -133,8 +140,12 @@ export function openClub() {
     input.spellcheck = false;
     input.setAttribute('aria-label', 'کد کلاب');
     input.addEventListener('input', () => { input.value = input.value.toUpperCase(); });
-    const submit = () => {
-      const status = joinClub(input.value);
+    const submit = async () => {
+      if (busy) return;
+      busy = true;
+      const status = await joinClub(input.value);
+      busy = false;
+      if (!tray.root.isConnected) return;
       if (status === 'ok') {
         sfx('select');
         toast('به کلاب پیوستی!');
@@ -150,7 +161,9 @@ export function openClub() {
     button.type = 'button';
     button.addEventListener('click', submit);
     row.append(input, button);
-    card.append(row, el('span', 'rk-friend-hint', `کد کلاب نمونه: ${SAMPLE_CLUB_CODE}`));
+    card.append(row, el('span', 'rk-friend-hint', isOnline()
+      ? 'کد کلاب را از دوستت بگیر و اینجا بنویس.'
+      : `کد کلاب نمونه: ${SAMPLE_CLUB_CODE}`));
     return card;
   };
 
@@ -210,8 +223,12 @@ export function openClub() {
 
     const leave = el('button', 'rk-secondary', 'ترک کلاب');
     leave.type = 'button';
-    leave.addEventListener('click', () => {
-      leaveClub();
+    leave.addEventListener('click', async () => {
+      if (busy) return;
+      busy = true;
+      await leaveClub();
+      busy = false;
+      if (!tray.root.isConnected) return;
       render();
     });
     card.append(top, stats, gap, league, leave);
@@ -271,8 +288,8 @@ export function openClub() {
         pin.setAttribute('aria-label', 'سنجاق کردن پیام');
         pin.classList.toggle('on', club.pinned === message.id);
         pin.appendChild(icon('pin', PALETTE.muted, 16));
-        pin.addEventListener('click', () => {
-          pinMessage(club.pinned === message.id ? null : message.id);
+        pin.addEventListener('click', async () => {
+          await pinMessage(club.pinned === message.id ? null : message.id);
           render();
         });
         row.appendChild(pin);
@@ -289,8 +306,8 @@ export function openClub() {
       if (owner) {
         const unpin = el('button', 'rk-chat-unpin', 'برداشتن');
         unpin.type = 'button';
-        unpin.addEventListener('click', () => {
-          pinMessage(null);
+        unpin.addEventListener('click', async () => {
+          await pinMessage(null);
           render();
         });
         box.appendChild(unpin);
@@ -324,8 +341,8 @@ export function openClub() {
       if (item.emoji) button.appendChild(el('span', 'rk-chat-emoji', item.emoji));
       if (item.text) button.appendChild(el('span', 'rk-chat-text', item.text));
       button.setAttribute('aria-label', item.text || item.emoji);
-      button.addEventListener('click', () => {
-        if (!sendMessage(item.id)) return;
+      button.addEventListener('click', async () => {
+        if (!(await sendMessage(item.id))) return;
         sfx('select');
         render();
         const messages = tray.body.querySelector('.rk-chat-list');
@@ -338,6 +355,22 @@ export function openClub() {
   };
 
   render();
+
+  // A shared club changes while its screen is open: read it again now and then
+  // so new members and new chat messages appear without a reload. The timer
+  // stops itself the moment the sheet is gone, so nothing is left running.
+  let poll = null;
+  if (isOnline() && state.club) {
+    poll = window.setInterval(async () => {
+      if (!tray.root.isConnected) {
+        window.clearInterval(poll);
+        return;
+      }
+      const changed = await refreshClub();
+      if (changed && tray.root.isConnected) render();
+    }, 12_000);
+  }
+
   const messages = tray.body.querySelector('.rk-chat-list');
   if (messages) messages.scrollTop = messages.scrollHeight;
 }

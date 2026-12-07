@@ -7,6 +7,8 @@ import { SelectScene } from './scenes/SelectScene.js';
 import { LockerScene } from './scenes/LockerScene.js';
 import { load, state } from './state.js';
 import { themeColor } from './theme.js';
+import { bootOnline } from './online.js';
+import { publishProfile } from './friends.js';
 
 const stage = document.getElementById('stage');
 
@@ -33,3 +35,9 @@ load();
 window.game = new SceneManager(renderer, camera, stage);
 window.game.start(state.started ? LockerScene : SelectScene);
 window.game.run();
+
+// A saved online account is picked up in the background: the game never waits
+// for the network before its first frame, and works exactly the same without it.
+bootOnline()
+  .then((active) => (active ? publishProfile() : false))
+  .catch(() => {});

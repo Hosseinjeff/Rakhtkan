@@ -1,12 +1,17 @@
 // Friends and the two-player team.
 //
-// There is no online service yet, so everything here works on this device with
-// one sample friend. `lookupFriend` is the single seam an online service will
-// replace: it turns an invite code into a friend's name, kid, level and last
-// game. The rest (the list, the team, the tally) is already the real thing.
+// With a backend configured (src/backendConfig.js) and a player signed in, the
+// invite code is looked up in the real players table and a team is stored in
+// the shared teams table, so two children on two devices can play together.
+// With no backend, or while signed out, everything works on this device with
+// one sample friend, so the game is never unusable offline.
 
-import { state, save, CHARACTERS } from './state.js';
+import { state, save, CHARACTERS, levelInfo } from './state.js';
 import { checkMedals } from './achievements.js';
+import {
+  onlineReady, signedIn, findPlayer, saveTeam, recordTeamResult,
+  syncProfile, publishLastGame
+} from './online.js';
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 6;
@@ -22,8 +27,12 @@ export const GAME_LABEL = {
 
 export const RESULT_LABEL = { win: 'برد', loss: 'باخت', draw: 'مساوی' };
 
-/// The stand-in for the online service: the codes it knows about.
-function lookupFriend(code) {
+export function isOnline() {
+  return onlineReady() && signedIn();
+}
+
+/// The sample the game falls back on when there is no online account.
+function lookupSample(code) {
   if (code !== SAMPLE_CODE) return null;
   return {
     code,
@@ -54,15 +63,35 @@ export function normalizeCode(text) {
   return String(text || '').trim().toUpperCase();
 }
 
-/// Returns 'ok', 'invalid', 'self', 'dup' or 'unknown'; nothing changes unless 'ok'.
-export function addFriend(text) {
+/// Returns 'ok', 'invalid', 'self', 'dup', 'unknown' or 'net'; nothing changes
+/// unless it is 'ok'.
+export async function addFriend(text) {
   const code = normalizeCode(text);
   if (code.length !== CODE_LENGTH || /[^A-Z0-9]/.test(code)) return 'invalid';
   if (code === ensureMyCode()) return 'self';
   if (state.friends.some((friend) => friend.code === code)) return 'dup';
-  const friend = lookupFriend(code);
-  if (!friend) return 'unknown';
-  state.friends.push(friend);
+
+  let friend = null;
+  if (isOnline()) {
+    try {
+      friend = await findPlayer(code);
+    } catch (error) {
+      return 'net';
+    }
+    if (!friend) return 'unknown';
+  } else {
+    friend = lookupSample(code);
+    if (!friend) return 'unknown';
+  }
+
+  state.friends.push({
+    code: friend.code,
+    name: friend.name,
+    char: CHARACTERS[friend.char] ? friend.char : 'ronaldo',
+    level: friend.level,
+    pro: friend.pro,
+    lastGame: friend.lastGame
+  });
   save();
   checkMedals();
   return 'ok';
@@ -76,9 +105,17 @@ export function teamFriend() {
   return state.team ? friendByCode(state.team.code) : null;
 }
 
-/// A team is two players: the player and one friend.
-export function createTeam(code) {
+/// A team is two players: the player and one friend. Online, the pair is also
+/// written to the shared teams table so both devices see the same tally.
+export async function createTeam(code) {
   if (state.team || !friendByCode(code)) return false;
+  if (isOnline()) {
+    try {
+      await saveTeam(ensureMyCode(), code);
+    } catch (error) {
+      // The local team still stands; the shared row is made on the next match.
+    }
+  }
   state.team = { code, mine: 0, theirs: 0, draws: 0 };
   save();
   return true;
@@ -103,10 +140,34 @@ export function recordTeamMatch(result) {
     at: Date.now()
   };
   save();
+
+  if (isOnline()) {
+    const myCode = ensureMyCode();
+    recordTeamResult(myCode, friend.code, result).catch(() => {});
+    publishLastGame(myCode, 'headball', result).catch(() => {});
+  }
 }
 
 export function playerName() {
   return state.name || CHARACTERS[state.char].short;
+}
+
+/// Publishes this player's public card, so a friend's lookup by code finds it.
+export async function publishProfile() {
+  if (!isOnline()) return false;
+  try {
+    await syncProfile({
+      code: ensureMyCode(),
+      name: playerName(),
+      char: state.char,
+      level: levelInfo().level,
+      pro: state.pro,
+      xp: state.xp
+    });
+    return true;
+  } catch (error) {
+    return false;
+  }
 }
 
 /// "امروز", "دیروز" or "۳ روز پیش" for a timestamp.

@@ -47,17 +47,12 @@ jobs:
         working-directory: ${{ runner.temp }}/app/android
         run: ./gradlew assembleDebug --no-daemon
 
-      - name: Commit APK for direct download in the project
+      - name: Keep the APK out of the web repository
+        # The game's web build is published file-for-file, and an .apk inside
+        # the repository is refused there. The APK travels as a workflow
+        # artifact instead, and the public download lives in its own repo.
         run: |
-          mkdir -p downloads
-          cp "$RUNNER_TEMP/app/android/app/build/outputs/apk/debug/app-debug.apk" downloads/Rakhtkan-android.apk
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add downloads/Rakhtkan-android.apk
-          if ! git diff --cached --quiet; then
-            git commit -m "Add downloadable Android APK"
-            git push
-          fi
+          ls -la "$RUNNER_TEMP/app/android/app/build/outputs/apk/debug/"
 
       - uses: actions/upload-artifact@v4
         with:

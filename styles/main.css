@@ -99,6 +99,15 @@ button { font: inherit; color: inherit; cursor: pointer; border: none; backgroun
 .rk-primary { background: var(--green); color: #fff; }
 .rk-secondary { background: #eef3ee; color: var(--fg); }
 .rk-primary:active, .rk-secondary:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.16); }
+/* A control that cannot be used yet: greyed out, never a silent no-op. */
+.rk-primary:disabled, .rk-secondary:disabled {
+  background: #c3ccd4;
+  color: #6d7c88;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.1);
+  cursor: not-allowed;
+}
+.rk-primary:disabled:active, .rk-secondary:disabled:active { transform: none; }
+.rk-account-input { margin-bottom: 8px; }
 
 .rk-inline { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
 

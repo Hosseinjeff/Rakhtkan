@@ -51,6 +51,7 @@ let musicBus = null;
 let musicStarted = false;
 let musicStep = 0;
 let nextMusicTime = 0;
+let lastEffectAt = 0;
 
 export function isSoundOn() {
   return state.sound !== false;
@@ -61,17 +62,24 @@ function ensureContext() {
   if (!AudioCtor) return null;
 
   try {
+    // On iOS, playback mode lets game audio continue when the hardware mute
+    // switch is on. Older browsers simply ignore this optional API.
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    } catch (error) {
+      // AudioSession is not writable in every browser.
+    }
     ctx = new AudioCtor();
     master = ctx.createGain();
-    master.gain.value = isSoundOn() ? 0.85 : 0.0001;
+    master.gain.value = isSoundOn() ? 0.9 : 0.0001;
     master.connect(ctx.destination);
 
     sfxBus = ctx.createGain();
-    sfxBus.gain.value = 0.72;
+    sfxBus.gain.value = 0.9;
     sfxBus.connect(master);
 
     musicBus = ctx.createGain();
-    musicBus.gain.value = 0.32;
+    musicBus.gain.value = 0.58;
     musicBus.connect(master);
     return ctx;
   } catch (error) {
@@ -115,10 +123,10 @@ function scheduleMusic() {
 
   while (nextMusicTime < horizon && scheduled < 8) {
     const step = musicStep % MELODY.length;
-    tone({ time: nextMusicTime, from: MELODY[step], dur: 0.19, type: 'sine', gain: 0.08, bus: musicBus });
+    tone({ time: nextMusicTime, from: MELODY[step], dur: 0.19, type: 'sine', gain: 0.15, bus: musicBus });
     if (step % 4 === 0) {
       const bassIndex = Math.floor(step / 8) % BASS.length;
-      tone({ time: nextMusicTime, from: BASS[bassIndex], to: BASS[bassIndex] * 0.98, dur: 0.38, type: 'triangle', gain: 0.055, bus: musicBus });
+      tone({ time: nextMusicTime, from: BASS[bassIndex], to: BASS[bassIndex] * 0.98, dur: 0.38, type: 'triangle', gain: 0.1, bus: musicBus });
     }
     nextMusicTime += MUSIC_STEP;
     musicStep += 1;
@@ -128,9 +136,11 @@ function scheduleMusic() {
 
 export function sfx(name) {
   if (!isSoundOn()) return;
-  const audio = ensureContext();
   const notes = EFFECTS[name];
-  if (!audio || !notes) return;
+  if (!notes) return;
+  const audio = ensureContext();
+  if (!audio) return;
+  lastEffectAt = performance.now();
 
   const play = () => {
     if (!isSoundOn() || audio.state !== 'running') return;
@@ -155,9 +165,10 @@ export function setSound(on) {
   if (!audio) return next;
 
   if (next) {
-    if (audio.state === 'suspended') audio.resume().then(playMusic).catch(() => {});
+    if (audio.state !== 'running') audio.resume().then(playMusic).catch(() => {});
     master.gain.cancelScheduledValues(audio.currentTime);
-    master.gain.setTargetAtTime(0.85, audio.currentTime, 0.06);
+    master.gain.setTargetAtTime(0.9, audio.currentTime, 0.06);
+    musicStarted = false;
     playMusic();
   } else {
     master.gain.cancelScheduledValues(audio.currentTime);
@@ -183,6 +194,15 @@ function unlock() {
 
 window.addEventListener('pointerdown', unlock, true);
 window.addEventListener('keydown', unlock, true);
+
+// Give every ordinary interface button a quiet click, while preserving the
+// specific effects already played by game actions.
+document.addEventListener('click', (event) => {
+  const target = event.target instanceof Element ? event.target : null;
+  const button = target?.closest('button, [role="button"], a[href]');
+  if (!button || button.disabled || performance.now() - lastEffectAt < 140) return;
+  sfx('tap');
+});
 
 document.addEventListener('visibilitychange', () => {
   if (!ctx) return;

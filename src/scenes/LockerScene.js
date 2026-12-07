@@ -25,6 +25,7 @@ import { PenaltyScene } from './PenaltyScene.js';
 import { ShopScene } from './ShopScene.js';
 import { openFriends } from '../friendsPanel.js';
 import { openClub } from '../clubPanel.js';
+import { openAccount } from '../accountPanel.js';
 import { recordCare } from '../leagues.js';
 import { celebrateWaitingPrizes } from '../leaguePanel.js';
 import { openStore } from '../storePanel.js';
@@ -298,6 +299,13 @@ export class LockerScene extends Scene {
         tone: '#597a63',
         iconColor: '#ffffff',
         onPress: () => openParentReport()
+      }),
+      roundButton({
+        iconName: 'user',
+        label: 'حساب آنلاین',
+        tone: '#2f6d94',
+        iconColor: '#ffffff',
+        onPress: () => openAccount()
       }),
       roundButton({
         iconName: 'users',
@@ -904,6 +912,7 @@ export class LockerScene extends Scene {
       KeyC: () => openClub(),
       KeyO: () => this.openStoreSheet(),
       KeyA: () => openSponsorPortal(),
+      KeyN: () => openAccount(),
       KeyD: () => this.openDailySheet(),
       KeyM: () => this.openMedalSheet()
     };

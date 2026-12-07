@@ -1,8 +1,9 @@
 // Buying: the payment seam, and what each purchase gives.
 //
-// On the web a payment is simulated: it always succeeds after a moment. In the
-// Android app the real payment is reached through a bridge the app puts on the
-// page as `window.RakhtkanBilling`:
+// No store is connected in this build, so nothing here ever charges anyone and
+// nothing is granted for free in its place. The Android app can put a real
+// store on the page as `window.RakhtkanBilling`, which this file already speaks
+// to:
 //
 //   RakhtkanBilling.purchase(productId)       // starts the store's payment
 //   window.rakhtkanBillingResult(productId, status)
@@ -13,7 +14,6 @@
 
 import { state, save, addCoins } from './state.js';
 import { PRODUCTS, isOneTime } from './products.js';
-import { showAdBreak } from './ads.js';
 import { recordPurchase } from './parentReport.js';
 
 /// Pro removes every interstitial and rewarded ad from the game.
@@ -21,21 +21,21 @@ export function adsEnabled() {
   return !state.pro;
 }
 
-/// Optional native ad provider. The game still has its own ten-second promo,
-/// so rewarded ads work on the web without a third-party SDK.
+/// A real ad provider, when the Android app has put one on the page. The game's
+/// own promo reels belong to the offline build and are not a rewarded ad.
 function adBridge() {
   const native = typeof window !== 'undefined' ? window.RakhtkanAds : null;
   return native && typeof native.showRewardedAd === 'function' ? native : null;
 }
 
 export function rewardedAdAvailable() {
-  return adsEnabled();
+  return adsEnabled() && !!adBridge();
 }
 
 export async function showRewardedAd() {
   if (!adsEnabled()) return 'unavailable';
   const native = adBridge();
-  if (!native) return showAdBreak({ rewarded: true });
+  if (!native) return 'unavailable';
   try {
     const result = await native.showRewardedAd();
     if (result === 'rewarded' || result?.rewarded === true || result?.status === 'rewarded') return 'rewarded';
@@ -51,9 +51,9 @@ function bridge() {
   return native && typeof native.purchase === 'function' ? native : null;
 }
 
-/// 'android' when the real payment bridge is there, 'web' for the simulation.
+/// The game never reports a simulated purchase as a real payment.
 export function paymentMode() {
-  return bridge() ? 'android' : 'web';
+  return bridge() ? 'android' : 'unavailable';
 }
 
 export function priceText(product) {
@@ -70,7 +70,7 @@ export function hasProduct(id) {
 export function purchase(id) {
   if (!PRODUCTS[id]) return Promise.resolve('error');
   const native = bridge();
-  if (!native) return new Promise((resolve) => setTimeout(() => resolve('ok'), 700));
+  if (!native) return Promise.resolve('unavailable');
 
   return new Promise((resolve) => {
     const finish = (status) => {

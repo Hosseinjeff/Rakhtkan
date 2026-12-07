@@ -39,9 +39,9 @@ export function openStore({ onClose } = {}) {
       section('بستهٔ سکه', COIN_PRODUCTS),
       ...(adsEnabled() ? [rewardedAdCard()] : []),
       section('بستهٔ ظاهری', PACK_PRODUCTS),
-      el('p', 'rk-friend-hint rk-store-mode', paymentMode() === 'web'
-        ? 'پرداخت در این نسخه آزمایشی است و پولی کم نمی‌شود.'
-        : 'پرداخت با فروشگاه برنامه انجام می‌شود.')
+      el('p', 'rk-friend-hint rk-store-mode', paymentMode() === 'android'
+        ? 'پرداخت از فروشگاه برنامه انجام می‌شود.'
+        : 'خرید واقعی پس از اتصال درگاه پرداخت فعال می‌شود.')
     );
   };
 
@@ -77,8 +77,8 @@ export function openStore({ onClose } = {}) {
         : 'تبلیغ در دسترس نیست.')
     );
     const button = el('button', 'rk-secondary rk-rewarded-ad-button', rewardedAdAvailable()
-      ? 'تماشای تبلیغ ۱۰ ثانیه‌ای و دریافت ۵ سکه'
-      : 'تبلیغ فعلا در دسترس نیست');
+      ? 'تماشای تبلیغ و دریافت ۵ سکه'
+      : 'تبلیغ جایزه‌دار پس از اتصال شبکه فعال می‌شود');
     button.type = 'button';
     button.disabled = !rewardedAdAvailable();
     button.addEventListener('click', async () => {
@@ -126,6 +126,8 @@ export function openStore({ onClose } = {}) {
   const buyButton = (id) => {
     const button = el('button', 'rk-primary rk-buy-product', priceText(PRODUCTS[id]));
     button.type = 'button';
+    button.disabled = paymentMode() !== 'android';
+    button.title = button.disabled ? 'درگاه پرداخت هنوز وصل نشده است' : '';
     button.addEventListener('click', () => askParent(id));
     return button;
   };
@@ -192,6 +194,8 @@ export function openStore({ onClose } = {}) {
       }
     } else if (status === 'cancel') {
       toast('خرید لغو شد');
+    } else if (status === 'unavailable') {
+      toast('درگاه پرداخت هنوز به بازی وصل نشده است');
     } else {
       toast('پرداخت انجام نشد؛ دوباره امتحان کنید');
     }

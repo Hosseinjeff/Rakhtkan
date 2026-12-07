@@ -4,7 +4,7 @@ import { state, fa, CHARACTERS } from './state.js';
 import { sheet, el, icon, PALETTE, toast, proCrown } from './ui.js';
 import {
   SAMPLE_CODE, GAME_LABEL, RESULT_LABEL, ensureMyCode, addFriend, createTeam,
-  leaveTeam, teamFriend, playerName, whenText
+  leaveTeam, teamFriend, playerName, whenText, isOnline
 } from './friends.js';
 import { sfx } from './audio.js';
 
@@ -12,7 +12,8 @@ const ADD_MESSAGE = {
   invalid: 'کد دعوت شش حرف یا عدد است',
   self: 'این کد خودته! کد دوستت را بنویس',
   dup: 'این دوست قبلاً اضافه شده',
-  unknown: 'این کد پیدا نشد. هنوز به اینترنت وصل نیستیم؛ با کد دوست نمونه امتحان کن'
+  unknown: 'این کد پیدا نشد؛ کد را دوباره بررسی کن',
+  net: 'ارتباط برقرار نشد؛ اینترنت را بررسی کن و دوباره بزن'
 };
 
 function lastGameText(friend) {
@@ -27,6 +28,7 @@ function lastGameText(friend) {
 export function openFriends({ onPlayTeam }) {
   const tray = sheet({ title: 'دوستان و تیم' });
   tray.body.classList.add('rk-friends-body');
+  let busy = false;
 
   const render = () => {
     tray.body.replaceChildren(
@@ -71,8 +73,12 @@ export function openFriends({ onPlayTeam }) {
     input.setAttribute('aria-label', 'کد دعوت دوست');
     input.addEventListener('input', () => { input.value = input.value.toUpperCase(); });
 
-    const submit = () => {
-      const status = addFriend(input.value);
+    const submit = async () => {
+      if (busy) return;
+      busy = true;
+      const status = await addFriend(input.value);
+      busy = false;
+      if (!tray.root.isConnected) return;
       if (status === 'ok') {
         sfx('select');
         toast('دوست تازه اضافه شد!');
@@ -88,7 +94,9 @@ export function openFriends({ onPlayTeam }) {
     button.type = 'button';
     button.addEventListener('click', submit);
     row.append(input, button);
-    card.append(row, el('span', 'rk-friend-hint', `کد دوست نمونه: ${SAMPLE_CODE}`));
+    card.append(row, el('span', 'rk-friend-hint', isOnline()
+      ? 'کد دعوت را از دوستت بگیر و اینجا بنویس.'
+      : `کد دوست نمونه: ${SAMPLE_CODE}`));
     return card;
   };
 
@@ -148,8 +156,13 @@ export function openFriends({ onPlayTeam }) {
       if (!state.team) {
         const pick = el('button', 'rk-secondary rk-friend-team', 'تیم شویم');
         pick.type = 'button';
-        pick.addEventListener('click', () => {
-          if (createTeam(friend.code)) {
+        pick.addEventListener('click', async () => {
+          if (busy) return;
+          busy = true;
+          const made = await createTeam(friend.code);
+          busy = false;
+          if (!tray.root.isConnected) return;
+          if (made) {
             sfx('win');
             toast(`تو و ${friend.name} یک تیم شدید!`);
             render();

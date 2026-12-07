@@ -115,6 +115,10 @@ export const state = {
   owned: [],
   equipped: { hair: null, glasses: null, kit: null, shoes: null, ball: null },
   sound: true,
+  // Which sound rules this save has already been through. A save from before
+  // the audio rebuild has no such field, and gets its sound switched back on
+  // once rather than staying silent for ever.
+  soundVersion: 2,
   started: false,
   createdAt: Date.now(),
   lastSeen: Date.now(),
@@ -523,7 +527,10 @@ function adopt(saved) {
   state.xp = Math.max(0, finiteOr(saved.xp, 0));
   state.dirt = clamp(finiteOr(saved.dirt, 1), 0, 4);
   // Sound defaults to on: a save from before the toggle has no field at all.
-  state.sound = saved.sound !== false;
+  // A save from before the audio rebuild (no soundVersion) is switched back on
+  // once, because the old build could leave it stuck off.
+  state.sound = saved.soundVersion === 2 ? saved.sound !== false : true;
+  state.soundVersion = 2;
   state.started = saved.started === true;
   state.createdAt = finiteOr(saved.createdAt, Date.now());
   state.lastSeen = finiteOr(saved.lastSeen, Date.now());
