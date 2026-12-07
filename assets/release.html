@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#43a047">
+  <title>راهنمای انتشار — رختکن فوتبالیستا</title>
+  <style>
+    :root {
+      --green: #43a047;
+      --ink: #22303e;
+      --muted: #5d6f7d;
+      --card: #ffffff;
+      --cream: #fff6e3;
+      --sun: #ffc53d;
+      --coral: #ff6b4a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 18px 14px 70px;
+      background: var(--cream);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      line-height: 1.8;
+      font-size: 16px;
+    }
+    main { max-width: 720px; margin: 0 auto; }
+    header {
+      background: var(--green);
+      color: #fff;
+      border-radius: 20px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+    header h1 { margin: 0 0 4px; font-size: 1.24rem; }
+    header p { margin: 0; opacity: .93; font-size: .92rem; }
+    section {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 0 rgba(34, 48, 62, .07);
+    }
+    h2 { font-size: 1.04rem; margin: 0 0 10px; color: var(--green); }
+    h2 .num {
+      display: inline-grid;
+      place-items: center;
+      width: 26px; height: 26px;
+      margin-inline-end: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      color: #fff;
+      font-size: .85rem;
+      vertical-align: middle;
+    }
+    p { margin: 0 0 10px; }
+    ol, ul { padding-inline-start: 22px; margin: 0 0 10px; }
+    li { margin-bottom: 8px; }
+    .link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 54px;
+      margin: 8px 0;
+      padding: 12px 16px;
+      border-radius: 15px;
+      background: var(--green);
+      color: #fff;
+      font-weight: 800;
+      text-decoration: none;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, .14);
+    }
+    .link:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0, 0, 0, .14); }
+    .link.secondary { background: #eef3ee; color: var(--ink); box-shadow: 0 4px 0 rgba(34, 48, 62, .1); }
+    .link .hint { font-weight: 600; font-size: .78rem; opacity: .88; }
+    .check {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      border-radius: 13px;
+      background: #f4f8f4;
+      cursor: pointer;
+    }
+    .check input { width: 20px; height: 20px; flex: none; margin-top: 3px; accent-color: var(--green); }
+    .check.done span { text-decoration: line-through; color: var(--muted); }
+    .warn {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: #fff3d4;
+      color: #74560a;
+      font-size: .9rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .danger {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: #ffe9e4;
+      color: #93412c;
+      font-size: .9rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .drop {
+      display: grid;
+      place-items: center;
+      gap: 6px;
+      padding: 22px 14px;
+      border: 3px dashed #b8d6bb;
+      border-radius: 18px;
+      background: #f6fbf6;
+      text-align: center;
+      cursor: pointer;
+    }
+    .drop b { color: var(--green); }
+    .drop small { color: var(--muted); }
+    #file { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .out {
+      width: 100%;
+      min-height: 110px;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border: 2px solid #dbe7dc;
+      border-radius: 13px;
+      background: #fff;
+      color: #35485a;
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: .72rem;
+      line-height: 1.5;
+      direction: ltr;
+      text-align: left;
+      word-break: break-all;
+      resize: vertical;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    button {
+      min-height: 48px;
+      padding: 10px 18px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--green);
+      color: #fff;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, .14);
+    }
+    button:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0, 0, 0, .14); }
+    button.ghost { background: #eef3ee; color: var(--ink); box-shadow: 0 4px 0 rgba(34, 48, 62, .1); }
+    button:disabled { background: #c9d3cb; box-shadow: none; cursor: not-allowed; }
+    .status { margin-top: 8px; font-size: .86rem; font-weight: 750; color: var(--muted); }
+    code {
+      padding: 2px 7px;
+      border-radius: 7px;
+      background: #eef3ee;
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: .84em;
+      direction: ltr;
+      display: inline-block;
+    }
+    footer { text-align: center; color: var(--muted); font-size: .84rem; margin-top: 12px; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>راهنمای انتشار «رختکن فوتبالیستا»</h1>
+    <p>هر چه برای رساندن بازی به مایکت لازم است، در همین صفحه. تیک‌ها روی گوشی ذخیره می‌شوند.</p>
+  </header>
+
+  <section>
+    <h2><span class="num">۱</span>رمز کلید امضا را بساز</h2>
+    <p>یک رمز بلند (دست‌کم ۱۰ نویسه) برای خودت انتخاب کن و در GitHub به‌عنوان secret با نام <code>KEYSTORE_PASSWORD</code> بگذار. همین یک رمز برای کلید و فروشگاه استفاده می‌شود.</p>
+    <a class="link" href="https://github.com/mryamani10313-prog/Rakhtkan/settings/secrets/actions" target="_blank" rel="noopener">
+      <span>باز کردن صفحهٔ Secrets</span>
+      <span class="hint">GitHub</span>
+    </a>
+    <p style="font-size:.88rem;color:#5d6f7d">در آن صفحه: <b>New repository secret</b> ← Name: <code>KEYSTORE_PASSWORD</code> ← Secret: رمزت ← Add secret.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">۲</span>کلید امضا را بساز</h2>
+    <p>این گردش‌کار را یک‌بار اجرا کن. کلید ساخته می‌شود و به‌صورت فایل دانلودی برمی‌گردد.</p>
+    <a class="link" href="https://github.com/mryamani10313-prog/Rakhtkan/actions/workflows/android-keystore.yml" target="_blank" rel="noopener">
+      <span>ساختن کلید امضا</span>
+      <span class="hint">Run workflow</span>
+    </a>
+    <div class="warn">در صفحهٔ بازشده، دکمهٔ <b>Run workflow</b> (سمت راست، آبی) را بزن و چند دقیقه صبر کن. بعد از سبز شدن، پایین همان صفحه بخش <b>Artifacts</b> فایل <code>rakhtkan-keystore</code> را دانلود کن.</div>
+    <p style="font-size:.88rem;color:#5d6f7d">فایل داخلش <code>rakhtkan-release.jks</code> است. این فایل را دو جای امن نگه دار؛ اگر گم شود، برنامهٔ منتشرشده دیگر قابل به‌روزرسانی نیست.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">۳</span>فایل کلید را به Base64 تبدیل کن</h2>
+    <p>GitHub فایل را نمی‌پذیرد و متن Base64 می‌خواهد. فایل <code>.jks</code> را پایین انتخاب کن؛ تبدیل همین‌جا روی گوشی انجام می‌شود و فایل هیچ‌جا فرستاده نمی‌شود.</p>
+    <label class="drop" for="file">
+      <b>انتخاب فایل کلید (.jks)</b>
+      <small>از Files گوشی · تبدیل محلی، بدون اینترنت</small>
+    </label>
+    <input id="file" type="file" accept=".jks,.keystore,application/octet-stream">
+    <textarea class="out" id="out" readonly placeholder="متن Base64 اینجا می‌آید"></textarea>
+    <div class="row">
+      <button id="copy" disabled>کپی متن</button>
+      <button id="clear" class="ghost" disabled>پاک کردن</button>
+    </div>
+    <p class="status" id="status">هنوز فایلی انتخاب نشده.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">۴</span>متن Base64 را در GitHub بگذار</h2>
+    <p>به همان صفحهٔ Secrets برگرد و یک secret تازه بساز:</p>
+    <ol>
+      <li>Name: <code>KEYSTORE_BASE64</code></li>
+      <li>Secret: همان متنی که در کادر بالا کپی کردی</li>
+      <li>در صورت تمایل یک secret دیگر با نام <code>KEY_ALIAS</code> و مقدار <code>rakhtkan</code> بگذار</li>
+    </ol>
+    <a class="link secondary" href="https://github.com/mryamani10313-prog/Rakhtkan/settings/secrets/actions" target="_blank" rel="noopener">
+      <span>برگشت به صفحهٔ Secrets</span>
+      <span class="hint">GitHub</span>
+    </a>
+  </section>
+
+  <section>
+    <h2><span class="num">۵</span>فایل نصبی امضاشده را بگیر</h2>
+    <p>از این به بعد هر بیلد یک نسخهٔ امضاشده می‌سازد: هم <code>.apk</code> و هم <code>.aab</code> که مایکت می‌خواهد.</p>
+    <a class="link" href="https://github.com/mryamani10313-prog/Rakhtkan/actions/workflows/android.yml" target="_blank" rel="noopener">
+      <span>ساخت نسخهٔ امضاشده</span>
+      <span class="hint">Run workflow</span>
+    </a>
+    <p style="font-size:.88rem;color:#5d6f7d">وقتی سبز شد، از بخش <b>Artifacts</b> فایل <code>rakhtkan-android</code> را دانلود کن. اگر هنوز کلید را نگذاشته باشی، خروجی «debug» است و برای فروشگاه پذیرفته نمی‌شود.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">۶</span>در مایکت ثبت کن</h2>
+    <p>ثبت‌نام مایکت با کد ملی و شمارهٔ موبایل به نام خودت است. من نمی‌توانم جای تو انجامش بدهم و نباید اطلاعات هویتی یا بانکی‌ات را در چت بفرستی.</p>
+    <a class="link" href="https://developer.myket.ir" target="_blank" rel="noopener">
+      <span>پنل توسعه‌دهندگان مایکت</span>
+      <span class="hint">developer.myket.ir</span>
+    </a>
+    <ol>
+      <li>ثبت‌نام و کامل کردن احراز هویت</li>
+      <li>ساختن برنامهٔ تازه با نام بستهٔ <code>com.rakhtkan.game</code></li>
+      <li>گذاشتن نام، توضیح، آیکون ۵۱۲×۵۱۲ و تصویرهای محیط بازی</li>
+      <li>ساختن شش محصول درون‌برنامه‌ای با شناسه‌هایی که در فایل <code>store-listing.md</code> آمده</li>
+      <li>بارگذاری فایل امضاشده و پر کردن بخش محتوای کودکانه</li>
+    </ol>
+    <div class="danger">شمارهٔ شبا، شمارهٔ حساب و اطلاعات کارت را فقط در پنل خود مایکت وارد کن — نه در چت، نه در این صفحه.</div>
+  </section>
+
+  <section>
+    <h2>فهرست کارها</h2>
+    <div id="checks"></div>
+    <p class="status" id="progress"></p>
+  </section>
+
+  <footer>رختکن فوتبالیستا · صفحهٔ راهنمای انتشار</footer>
+</main>
+
+<script>
+  const CHECKS = [
+    'secret با نام KEYSTORE_PASSWORD ساخته شد',
+    'گردش‌کار ساخت کلید اجرا شد',
+    'فایل rakhtkan-keystore دانلود و در دو جای امن نگه داشته شد',
+    'فایل .jks به Base64 تبدیل شد',
+    'secret با نام KEYSTORE_BASE64 ساخته شد',
+    'نسخهٔ امضاشده با APK و AAB ساخته شد',
+    'در مایکت ثبت‌نام و احراز هویت انجام شد',
+    'برنامه با بستهٔ com.rakhtkan.game ساخته شد',
+    'شش محصول درون‌برنامه‌ای ساخته شد',
+    'فایل امضاشده به مایکت بارگذاری شد'
+  ];
+  const STORE_KEY = 'rakhtkan-release-checklist';
+
+  const checksBox = document.getElementById('checks');
+  const progress = document.getElementById('progress');
+  let done = {};
+  try {
+    done = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {};
+  } catch (error) {
+    done = {};
+  }
+
+  const paintProgress = () => {
+    const count = CHECKS.filter((_, index) => done[index]).length;
+    progress.textContent = `${count.toLocaleString('fa-IR')} از ${CHECKS.length.toLocaleString('fa-IR')} انجام شد`;
+  };
+
+  CHECKS.forEach((label, index) => {
+    const row = document.createElement('label');
+    row.className = `check${done[index] ? ' done' : ''}`;
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = !!done[index];
+    const text = document.createElement('span');
+    text.textContent = label;
+    row.append(input, text);
+    input.addEventListener('change', () => {
+      done[index] = input.checked;
+      row.classList.toggle('done', input.checked);
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(done));
+      } catch (error) {
+        // A blocked store only costs the tick marks.
+      }
+      paintProgress();
+    });
+    checksBox.appendChild(row);
+  });
+  paintProgress();
+
+  // ---------------------------------------------------------- base64 tool
+  const fileInput = document.getElementById('file');
+  const output = document.getElementById('out');
+  const copyButton = document.getElementById('copy');
+  const clearButton = document.getElementById('clear');
+  const status = document.getElementById('status');
+
+  function toBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    const chunk = 0x8000;
+    let binary = '';
+    for (let index = 0; index < bytes.length; index += chunk) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(index, index + chunk));
+    }
+    return btoa(binary);
+  }
+
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    status.textContent = 'در حال خواندن فایل…';
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const text = toBase64(reader.result);
+        output.value = text;
+        copyButton.disabled = false;
+        clearButton.disabled = false;
+        status.textContent = `آماده شد: ${file.name} · ${text.length.toLocaleString('fa-IR')} نویسه Base64`;
+      } catch (error) {
+        status.textContent = 'خواندن فایل انجام نشد؛ دوباره امتحان کن.';
+      }
+    };
+    reader.onerror = () => {
+      status.textContent = 'خواندن فایل انجام نشد؛ دوباره امتحان کن.';
+    };
+    reader.readAsArrayBuffer(file);
+  });
+
+  copyButton.addEventListener('click', async () => {
+    const text = output.value;
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      status.textContent = 'کپی شد. حالا در GitHub به‌عنوان KEYSTORE_BASE64 بگذار.';
+    } catch (error) {
+      output.focus();
+      output.select();
+      status.textContent = 'متن انتخاب شد؛ با Copy گوشی کپی کن.';
+    }
+  });
+
+  clearButton.addEventListener('click', () => {
+    fileInput.value = '';
+    output.value = '';
+    copyButton.disabled = true;
+    clearButton.disabled = true;
+    status.textContent = 'هنوز فایلی انتخاب نشده.';
+  });
+
+  output.addEventListener('focus', () => output.select());
+</script>
+</body>
+</html>
