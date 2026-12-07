@@ -150,7 +150,20 @@ export function openParentReport() {
     }
     purchasesCard.appendChild(purchases);
 
-    report.append(stats, chartCard, limitCard, purchasesCard);
+    // Stores expect the privacy policy to be reachable from inside the app too.
+    const aboutCard = el('section', 'rk-parent-card');
+    aboutCard.appendChild(el('h3', 'rk-parent-section-title', 'حریم خصوصی و اطلاعات بازی'));
+    const policy = el('a', 'rk-parent-policy', 'خواندن سیاست حریم خصوصی');
+    policy.href = 'assets/privacy.html';
+    policy.target = '_blank';
+    policy.rel = 'noopener';
+    aboutCard.append(
+      el('p', 'rk-parent-empty',
+        'بازی هیچ داده‌ای را برای تبلیغات یا ردیابی به بیرون نمی‌فرستد. تمام پیشرفت و گزارش این صفحه روی همین دستگاه می‌ماند. حساب آنلاین اختیاری است.'),
+      policy
+    );
+
+    report.append(stats, chartCard, limitCard, purchasesCard, aboutCard);
     tray.body.replaceChildren(report);
   };
 

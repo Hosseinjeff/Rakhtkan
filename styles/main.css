@@ -1330,6 +1330,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: none; backgroun
 .rk-parent-purchase { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: #f3f7f3; color: #344b5c; font-size: .82rem; font-weight: 800; }
 .rk-parent-purchase time { flex: none; color: #748392; font-size: .72rem; }
 .rk-parent-empty { color: #758493; font-size: .85rem; }
+.rk-parent-policy { display: inline-block; margin-top: 6px; color: #2f7d46; font-size: .88rem; font-weight: 850; text-decoration: underline; }
 .rk-parent-gate { display: grid; place-items: center; min-height: 260px; }
 .rk-parent-gate-card { display: grid; justify-items: center; gap: 12px; width: min(380px, 100%); padding: 20px; border: 3px solid #e1eadf; border-radius: 22px; background: #fff; text-align: center; }
 .rk-parent-gate-copy { color: #526576; font-weight: 800; }

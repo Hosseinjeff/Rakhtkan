@@ -2,7 +2,7 @@
 // game loads is kept the first time it is fetched, and served from the device
 // afterwards. Bump VERSION to make installed copies fetch fresh files.
 
-const VERSION = 'rakhtkan-v3';
+const VERSION = 'rakhtkan-v4';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
