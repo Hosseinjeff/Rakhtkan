@@ -1304,6 +1304,25 @@ button { font: inherit; color: inherit; cursor: pointer; border: none; backgroun
   .rk-ad-progress-fill { animation-duration: 0.01ms; }
 }
 
+/* The "this is an ad" label on the interstitial card: dark, unmissable. */
+.rk-ad-label { background: #22303e; color: #fff; }
+/* Big close button on the ad card: counts down first, then turns red. */
+.rk-ad-close { min-height: 52px; border: 0; border-radius: 16px; background: #22303e; color: #fff; font: inherit; font-size: 1.05rem; font-weight: 1000; cursor: pointer; }
+.rk-ad-close:disabled { opacity: .55; cursor: default; }
+.rk-ad-close.ready { background: #c62828; }
+/* Starter rate card inside the sponsor portal. */
+.rk-sponsor-rates { margin: 0; padding: 10px 14px; border-radius: 14px; background: #fff8e1; color: #5d4a00; font-size: .85rem; font-weight: 800; line-height: 1.9; list-style: none; }
+/* Small sponsor banner fixed at the very bottom of the locker screen, under
+   the action row (which sits 68px up), so it never covers a game button. It
+   takes no taps: sponsors have no links by design. */
+.rk-sponsor-banner { left: 50%; right: auto; width: min(430px, calc(100% - 24px)); bottom: calc(env(safe-area-inset-bottom) + 6px); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; height: 52px; padding: 5px 10px; border-radius: 16px; background: rgba(255, 255, 255, .94); box-shadow: 0 3px 0 rgba(34, 48, 62, .14); overflow: hidden; pointer-events: none; }
+.rk-sponsor-banner, .rk-sponsor-banner * { pointer-events: none; }
+.rk-sponsor-banner-tag { flex: none; padding: 3px 8px; border-radius: 999px; background: #22303e; color: #fff; font-size: .68rem; font-weight: 900; }
+.rk-sponsor-banner-media { flex: none; width: 76px; height: 42px; overflow: hidden; border-radius: 8px; background: #eaf0eb; }
+.rk-sponsor-banner-media-item { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rk-sponsor-banner-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #22303e; font-size: .82rem; font-weight: 900; }
+@media (max-height: 560px) { .rk-sponsor-banner { display: none; } }
+
 
 
 /* ----------------------------------------------------------- parent reports */
