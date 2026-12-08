@@ -1,11 +1,15 @@
 // In-game ad breaks: the game's own Pro promotion is always in the rotation;
 // approved sponsor campaigns are fetched from the configured backend.
 
-import { state } from './state.js';
+import { state, fa } from './state.js';
 import { el, icon } from './ui.js';
 import { loadApprovedSponsorAds, loadSponsorMedia } from './sponsorAds.js';
 
 const AD_SECONDS = 10;
+// The close button becomes usable after this many seconds (Families rule).
+const AD_CLOSE_AFTER_SECONDS = 5;
+// No more than this many interstitials in one play session.
+const MAX_ADS_PER_SESSION = 3;
 const HOUSE_ADS = [
   {
     id: 'house-football-care',
@@ -32,6 +36,7 @@ let requestToken = 0;
 let schedulerBusy = false;
 let nextAdIn = 100 + Math.random() * 100;
 let previousAdId = '';
+let adsShownThisSession = 0;
 
 function randomItem(items) {
   return items[Math.floor(Math.random() * items.length)];
@@ -114,6 +119,7 @@ export async function showAdBreak({ rewarded = false } = {}) {
   const card = el('section', 'rk-ad-card');
   const top = el('div', 'rk-ad-topline');
   top.append(
+    el('span', 'rk-ad-tag rk-ad-label', 'تبلیغات'),
     el('span', 'rk-ad-tag', ad.kind === 'sponsor' ? 'حامی بازی' : 'معرفی بازی'),
     el('span', 'rk-ad-timer-label', '۱۰ ثانیه')
   );
@@ -128,13 +134,32 @@ export async function showAdBreak({ rewarded = false } = {}) {
   const fill = el('i', 'rk-ad-progress-fill');
   progress.appendChild(fill);
   const note = el('span', 'rk-ad-note', rewarded ? 'پس از تماشای کامل، ۵ سکه می‌گیری.' : 'تبلیغ کوتاه؛ بازی تا چند لحظهٔ دیگر ادامه دارد.');
-  card.append(top, visual, headline, copy, attribution, progress, note);
+  // Big close button: it counts down first, then becomes usable. Closing
+  // early resolves 'closed', never a reward — the reward only comes from the
+  // full duration finishing below.
+  const closeButton = el('button', 'rk-ad-close', `${fa(AD_CLOSE_AFTER_SECONDS)} ثانیه تا بستن`);
+  closeButton.type = 'button';
+  closeButton.disabled = true;
+  closeButton.setAttribute('aria-label', 'بستن تبلیغ');
+  card.append(top, visual, headline, copy, attribution, progress, note, closeButton);
   overlay.appendChild(card);
   hud.appendChild(overlay);
 
   return new Promise((resolve) => {
     let finished = false;
     let timer = 0;
+    let closeIn = AD_CLOSE_AFTER_SECONDS;
+    const closeTimer = window.setInterval(() => {
+      closeIn -= 1;
+      if (closeIn <= 0) {
+        window.clearInterval(closeTimer);
+        closeButton.disabled = false;
+        closeButton.classList.add('ready');
+        closeButton.textContent = '× رد کردن تبلیغ';
+        return;
+      }
+      closeButton.textContent = `${fa(closeIn)} ثانیه تا بستن`;
+    }, 1000);
     const keyGuard = (event) => {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -143,6 +168,7 @@ export async function showAdBreak({ rewarded = false } = {}) {
       if (finished) return;
       finished = true;
       window.clearTimeout(timer);
+      window.clearInterval(closeTimer);
       window.removeEventListener('keydown', keyGuard, true);
       const video = overlay.querySelector('video');
       if (video) video.pause();
@@ -151,6 +177,7 @@ export async function showAdBreak({ rewarded = false } = {}) {
       if (activeBreak?.finish === finish) activeBreak = null;
       resolve(result);
     };
+    closeButton.addEventListener('click', () => finish('closed'));
     activeBreak = { finish: () => finish('closed') };
     window.addEventListener('keydown', keyGuard, true);
     timer = window.setTimeout(() => finish(rewarded ? 'rewarded' : 'shown'), AD_SECONDS * 1000);
@@ -161,14 +188,23 @@ export async function showAdBreak({ rewarded = false } = {}) {
 /// sleep, training or an open panel. Gaps vary so ads feel occasional.
 export function updateAdScheduler(dt, canShow) {
   if (!state.started || state.pro || activeBreak || schedulerBusy) return;
+  // No interstitial at all in the player's very first session, and at most
+  // three in any later session, so ads never crowd out the game.
+  if (state.sessionsPlayed <= 1 || adsShownThisSession >= MAX_ADS_PER_SESSION) return;
   nextAdIn = Math.max(0, nextAdIn - Math.max(0, dt));
   if (nextAdIn > 0 || !canShow) return;
 
   schedulerBusy = true;
-  showAdBreak().finally(() => {
-    schedulerBusy = false;
-    nextAdIn = 210 + Math.random() * 180;
-  });
+  showAdBreak()
+    .then((result) => {
+      if (result === 'shown' || result === 'rewarded' || result === 'closed') {
+        adsShownThisSession += 1;
+      }
+    })
+    .finally(() => {
+      schedulerBusy = false;
+      nextAdIn = 210 + Math.random() * 180;
+    });
 }
 
 export function closeActiveAdBreak() {
