@@ -38,6 +38,12 @@ export function openSponsorPortal() {
 
   const intro = el('p', 'rk-sponsor-intro',
     'برای دیده‌شدن برندت، تصویر، بنر، GIF یا ویدئو بفرست. تبلیغ‌ها پس از بررسی و تأیید، به‌صورت تصادفی کنار تبلیغ خود بازی نمایش داده می‌شوند.');
+  const rates = el('ul', 'rk-sponsor-rates');
+  rates.append(
+    el('li', '', 'قیمت‌های شروع (ماه اول آزمایشی): بنر صفحه خانه ۲۰۰٬۰۰۰ تومان در ماه'),
+    el('li', '', 'تبلیغ تمام‌صفحه بین مراحل: ۵۰۰٬۰۰۰ تومان در ماه'),
+    el('li', '', 'ویدیوی جایزه‌دار: ۱۵۰٬۰۰۰ تومان در ماه آزمایشی، با سقف ۶٬۰۰۰ تماشای کامل')
+  );
   const setup = el('p', 'rk-sponsor-status', sponsorAdsReady()
     ? 'سامانه آماده است. هر تبلیغ پیش از نمایش برای کودکان بررسی می‌شود.'
     : 'بارگذاری ابری هنوز راه‌اندازی نشده؛ اطلاعات اتصال در راهنمای راه‌اندازی اسپانسرهاست. می‌توانی فرم و پیش‌نمایش را ببینی.');
@@ -121,6 +127,7 @@ export function openSponsorPortal() {
   const form = el('div', 'rk-sponsor-form');
   form.append(
     intro,
+    rates,
     setup,
     field('نام برند / اسپانسر', sponsorName),
     field('عنوان تبلیغ', title),
