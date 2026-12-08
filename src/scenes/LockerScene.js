@@ -31,6 +31,7 @@ import { celebrateWaitingPrizes } from '../leaguePanel.js';
 import { openStore } from '../storePanel.js';
 import { openSponsorPortal } from '../sponsorPanel.js';
 import { updateAdScheduler, closeActiveAdBreak } from '../ads.js';
+import { loadApprovedSponsorAds, loadSponsorMedia } from '../sponsorAds.js';
 import { openParentReport } from '../parentReportPanel.js';
 import { isGameTimeLimitReached, GAME_TIME_LIMIT_MESSAGE } from '../parentReport.js';
 import { recordDaily, dayKey } from '../dailies.js';
@@ -357,7 +358,76 @@ export class LockerScene extends Scene {
       this.sleepButton
     ]);
 
+    this.buildSponsorBanner();
     this.refresh();
+  }
+
+  // One small sponsor banner fixed at the very bottom of the locker screen,
+  // under the action row so it never covers a game button. It only shows
+  // approved sponsor ads, rotates them, and opens no link anywhere.
+  buildSponsorBanner() {
+    if (state.pro) return;
+    this.bannerToken = (this.bannerToken || 0) + 1;
+    const token = this.bannerToken;
+    const banner = el('div', 'rk-layer rk-sponsor-banner');
+    banner.setAttribute('role', 'complementary');
+    banner.setAttribute('aria-label', 'تبلیغات حامی بازی');
+    banner.append(
+      el('span', 'rk-sponsor-banner-tag', 'تبلیغات'),
+      el('div', 'rk-sponsor-banner-media'),
+      el('span', 'rk-sponsor-banner-title', '')
+    );
+    document.getElementById('hud').appendChild(banner);
+    this.sponsorBanner = banner;
+    this.bannerMediaUrl = '';
+    this.refreshSponsorBanner(token);
+    this.bannerTimer = window.setInterval(() => this.refreshSponsorBanner(token), 45000);
+  }
+
+  async refreshSponsorBanner(token) {
+    const banner = this.sponsorBanner;
+    if (!banner || token !== this.bannerToken || state.pro) return;
+    let ads = [];
+    try {
+      ads = await loadApprovedSponsorAds();
+    } catch (error) {
+      ads = [];
+    }
+    if (token !== this.bannerToken || !banner.isConnected || state.pro) return;
+    if (!ads.length) {
+      banner.remove();
+      this.sponsorBanner = null;
+      return;
+    }
+    const ad = ads[Math.floor(Math.random() * ads.length)];
+    let mediaUrl = '';
+    try {
+      mediaUrl = URL.createObjectURL(await loadSponsorMedia(ad.mediaPath));
+    } catch (error) {
+      return;
+    }
+    if (token !== this.bannerToken || !banner.isConnected) {
+      URL.revokeObjectURL(mediaUrl);
+      return;
+    }
+    if (this.bannerMediaUrl) URL.revokeObjectURL(this.bannerMediaUrl);
+    this.bannerMediaUrl = mediaUrl;
+    const wrap = banner.querySelector('.rk-sponsor-banner-media');
+    wrap.replaceChildren();
+    const media = ad.mediaType.startsWith('video/')
+      ? el('video', 'rk-sponsor-banner-media-item')
+      : el('img', 'rk-sponsor-banner-media-item');
+    media.src = mediaUrl;
+    media.alt = `${ad.title} — ${ad.sponsorName}`;
+    if (media.tagName === 'VIDEO') {
+      media.muted = true;
+      media.loop = true;
+      media.autoplay = true;
+      media.playsInline = true;
+      media.play().catch(() => {});
+    }
+    wrap.appendChild(media);
+    banner.querySelector('.rk-sponsor-banner-title').textContent = ad.title;
   }
 
   refresh() {
@@ -1020,6 +1090,13 @@ export class LockerScene extends Scene {
   dispose() {
     closeActiveAdBreak();
     stopDialogue();
+    this.bannerToken = (this.bannerToken || 0) + 1;
+    if (this.bannerTimer) window.clearInterval(this.bannerTimer);
+    this.bannerTimer = 0;
+    if (this.bannerMediaUrl) URL.revokeObjectURL(this.bannerMediaUrl);
+    this.bannerMediaUrl = '';
+    this.sponsorBanner?.remove();
+    this.sponsorBanner = null;
     save();
     this.game.renderer.domElement.removeEventListener('pointerdown', this.onPointerDown);
     document.removeEventListener('visibilitychange', this.onVisibility);
