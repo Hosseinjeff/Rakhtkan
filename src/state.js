@@ -120,6 +120,9 @@ export const state = {
   // once rather than staying silent for ever.
   soundVersion: 2,
   started: false,
+  // How many times the game has been opened. The first session never shows
+  // an interstitial ad; older saves have no such field and count as not new.
+  sessionsPlayed: 0,
   createdAt: Date.now(),
   lastSeen: Date.now(),
   sleepRewardDay: '',
@@ -532,6 +535,11 @@ function adopt(saved) {
   state.sound = saved.soundVersion === 2 ? saved.sound !== false : true;
   state.soundVersion = 2;
   state.started = saved.started === true;
+  // Sessions played: a save from before this counter has no field, and that
+  // player is not on their first session any more.
+  state.sessionsPlayed = Number.isFinite(saved.sessionsPlayed)
+    ? clamp(Math.round(saved.sessionsPlayed), 0, 999999)
+    : 1;
   state.createdAt = finiteOr(saved.createdAt, Date.now());
   state.lastSeen = finiteOr(saved.lastSeen, Date.now());
   state.sleepRewardDay = typeof saved.sleepRewardDay === 'string' ? saved.sleepRewardDay : '';
@@ -656,6 +664,8 @@ export function load() {
   }
   if (!adopted) adopted = migrateLegacy();
 
+  // One open of the game is one session, counted once at startup.
+  state.sessionsPlayed += 1;
   applyElapsed();
   save();
 }
